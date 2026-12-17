@@ -1,0 +1,38 @@
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.workspace-settings h2 { display: flex; align-items: center; gap: 10px; }
+.workspace-settings h2 svg { color: var(--purple); }
+.workspace-settings .card p { line-height: 1.7; color: var(--muted); margin-top: 12px; }
+.settings-grid .btn { margin-top: 18px; }
+.settings-grid dl { margin-top: 15px; }
+.settings-grid dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+.settings-grid dl div:last-child { padding-bottom: 0; }
+.settings-grid dt { min-width: 103px; }
+.settings-reset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.workspace-settings .settings-reset p { margin-top: 6px; }
+.settings-reset .btn {
+  color: var(--danger);
+  border-color: #f4c8c8;
+  flex-shrink: 0;
+}
+.settings-reset .btn:hover { background: #fff3f3; border-color: #ecb3b3; }
+@media (max-width: 767px) {
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-reset { flex-direction: column; align-items: flex-start; }
+}

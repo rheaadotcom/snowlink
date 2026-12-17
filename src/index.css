@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+:root {
+  --purple: #6b4dac;
+  --purple-ink: #5f409d;
+  --soft: #ece7f6;
+  --olive: #505b4b;
+  --muted: #656978;
+  --border: #e5e7ec;
+  --canvas: #f2f4f6;
+  --ink: #14141a;
+  --danger: #c12323;
+  --warning: #ad5600;
+  --success: #137639;
+  --shadow: 0 2px 4px rgb(24 28 43 / 2.2%);
+  font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+@layer base {
+  h1, h2, h3 {
+    color: #0a0909;
+    line-height: 1.26;
+    font-weight: 680;
+    text-wrap: balance;
+  }
+  h1 { font-size: clamp(30px, 2.25vw, 34px); letter-spacing: -.043em; }
+  h2 { font-size: 18px; letter-spacing: -.029em; }
+  h3 { font-size: 16px; letter-spacing: -.02em; }
+
+  a, button, input, select, textarea {
+    transition: color .16s, background-color .16s, box-shadow .16s, border-color .16s, transform .16s;
+  }
+  button, select { cursor: pointer; }
+  button:disabled, input:disabled, select:disabled {
+    opacity: .58;
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--purple);
+    outline-offset: 3px;
+  }
+  ::selection { background: #e1d7f4; color: #1d1530; }
+  :root:has(dialog:modal) { overflow: hidden; }
+  dialog:modal { color: var(--ink); margin: auto; }
+  dialog::backdrop { background: rgb(18 19 30 / 36%); animation: appear .16s ease-out; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 26px; }
+    input, select, textarea { font-size: 16px; }
+  }
+}
+
+@layer components {
+  .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .stack > * { min-width: 0; }
+  .muted { color: var(--muted); }
+  .card {
+    padding: 22px;
+    min-width: 0;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 16px;
+    color: #343640;
+    font-size: 13px;
+    font-weight: 660;
+    line-height: 1.4;
+    border-radius: 11px;
+    border: 1px solid #dadde5;
+    background: white;
+    box-shadow: var(--shadow);
+    text-align: center;
+    letter-spacing: -.01em;
+  }
+  .btn svg { flex-shrink: 0; }
+  .btn:hover:not(:disabled) { background: #f7f7fa; border-color: #c3c6cf; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn.primary {
+    color: white;
+    background: var(--purple);
+    border-color: transparent;
+    box-shadow: 0 2px 4px rgb(65 40 119 / 12%);
+  }
+  .btn.primary:hover:not(:disabled) { background: #5a3b9a; border-color: transparent; }
+  .btn.danger { color: white; background: var(--danger); border-color: transparent; }
+  .btn.danger:hover:not(:disabled) { background: #a31717; border-color: transparent; }
+
+  .field {
+    min-height: 40px;
+    min-width: 0;
+    padding: 8px 12px;
+    color: #202129;
+    background-color: white;
+    border: 1px solid #d3d6de;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 540;
+    line-height: 1.4;
+  }
+  .field:hover:not(:disabled) { border-color: #abaeba; }
+  .field:focus { border-color: var(--purple); box-shadow: 0 0 0 3px var(--soft); outline: none; }
+  .field[aria-invalid="true"] { border-color: var(--danger); }
+  .field::placeholder { color: #747889; }
+
+  @media (max-width: 768px) {
+    .stack { gap: 16px; }
+    .card { padding: 16px; border-radius: 16px; }
+  }
+  @media (max-width: 600px) {
+    .field { font-size: 16px; }
+    .btn, .field { min-height: 44px; }
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
