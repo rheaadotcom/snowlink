@@ -52,3 +52,11 @@ export interface AllocationRun {
   criticalAssisted: number
   minimumCoverage: number | null
 }
+
+export interface SavedPlan {
+  id: string
+  run: AllocationRun
+  savedAt: string
+  approvedAt: string | null
+  stale: boolean
+}

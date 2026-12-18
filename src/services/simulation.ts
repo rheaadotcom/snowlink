@@ -6,7 +6,7 @@ import { isInventory, isVillage } from '../utils/validation.ts'
 const key = 'snowlink.simulation.v1'
 export const demo: Simulation = { villages: demoVillages, warehouse: demoWarehouse }
 
-function validSimulation(value: unknown): value is Simulation {
+export function validSimulation(value: unknown): value is Simulation {
   if (!value || typeof value !== 'object' || !('warehouse' in value) || !('villages' in value)) return false
   const { warehouse, villages } = value
   return isInventory(warehouse) && Array.isArray(villages) && villages.every(isVillage)
