@@ -48,7 +48,7 @@ export function AllocationChart({ run }: { run: AllocationRun }) {
       </div>
       {rows.length ? (
         <div className="allocation-scroll">
-          <div style={{ minWidth: 45 + rows.length * 63 }}>
+          <div style={{ minWidth: 45 + rows.length * (rows.some(row => row.village.name.length > 7) ? 65 : 52) }}>
             <BarChart responsive style={{ width: '100%', height: '100%' }}
               data={rows} barCategoryGap="12%" barGap="2.5%"
               title={`${labels[resource]} shortages and allocations (${unit})`}

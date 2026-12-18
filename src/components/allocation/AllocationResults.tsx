@@ -78,7 +78,7 @@ export function AllocationResults({ run }: { run: AllocationRun }) {
           <p className="muted">{run.assisted} of {run.rows.length} villages proposed for assistance · {fmt(run.warehouseLeft)} {units[run.scenario.resource]} left in scenario stock</p>
         </div>
         <div className="allocation-filters">
-          <input className="field" type="search" placeholder="Search villages" aria-label="Search villages"
+          <input className="field" type="search" placeholder="Search" aria-label="Search villages"
             value={search} onChange={e => setSearch(e.target.value)} />
           <select className="field" aria-label="Filter by risk" value={risk} onChange={e => setRisk(e.target.value)}>
             <option value="">All risks</option>
