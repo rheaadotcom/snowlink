@@ -6,7 +6,8 @@ import { labels, units } from '../utils/resources.ts'
 // spreadsheet formulas even when preceded by whitespace.
 function field(value: number | string) {
   if (typeof value === 'number') return String(value)
-  const safe = /^[\s\u0000]*[=+@-]|^[\t\r\n]/u.test(value) ? "'" + value : value
+  const cleaned = value.replaceAll('\0', '')
+  const safe = /^\s*[=+@-]|^[\t\r\n]/u.test(cleaned) ? "'" + cleaned : cleaned
   return '"' + safe.replaceAll('"', '""') + '"'
 }
 
