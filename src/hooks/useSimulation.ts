@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react'
+import type { Scenario } from '../types/allocation'
 import type { ResourceType, Simulation, Village, Warehouse } from '../types'
 
 export interface SimulationContextValue extends Simulation {
+  scenario?: Scenario
+  setScenario: (scenario?: Scenario) => void
   resource: ResourceType
   setResource: (resource: ResourceType) => void
   saveVillage: (village: Village) => void

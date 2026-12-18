@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { SimulationContext } from '../hooks/useSimulation'
 import { demo, localSimulation } from '../services/simulation'
+import type { Scenario } from '../types/allocation'
 import type { ResourceType, Simulation, Village } from '../types'
 import { isInventory, isVillage } from '../utils/validation'
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [{ data, warning }, setSnapshot] = useState(localSimulation.load)
   const [resource, setResource] = useState<ResourceType>('food')
+  const [scenario, setScenario] = useState<Scenario>()
   const [notice, setNotice] = useState<{ text: string }>()
   const { villages } = data
   const notify = (text: string) => setNotice({ text })
@@ -18,6 +20,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   }, [notice])
 
   function commit(next: Simulation, message: string) {
+    setScenario(undefined)
     const error = localSimulation.save(next)
     setSnapshot({ data: next, warning: error })
     if (!error) notify(message)
@@ -32,7 +35,11 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   return (
     <SimulationContext.Provider value={{
-      ...data, resource, setResource, saveVillage, notify,
+      ...data, resource, scenario, setScenario, saveVillage, notify,
+      setResource: selected => {
+        setResource(selected)
+        if (selected !== resource) setScenario(undefined)
+      },
       deleteVillage: id => commit({ ...data, villages: villages.filter(v => v.id !== id) }, 'Village deleted'),
       saveWarehouse: warehouse => {
         if (!isInventory(warehouse)) return notify('Check warehouse quantities.')
