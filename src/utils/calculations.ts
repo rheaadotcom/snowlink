@@ -1,6 +1,7 @@
 import type {
   ActionPlan, AllocationResult, ResourceType, RiskAssessment, RiskLevel, Village, Warehouse,
 } from '../types/index.ts'
+import { comparePriority, scorePriority } from './priority.ts'
 import { resources } from './resources.ts'
 
 // Prototype thresholds measure the fraction missing over the isolation period.
@@ -39,10 +40,10 @@ function deficit({ shortage, required }: RiskAssessment) {
 
 export function allocation(villages: Village[], warehouse: Warehouse, resource: ResourceType): AllocationResult {
   const stock = warehouse[resource]
-  const needs = villages.map(village => ({ village, assessment: assess(village, resource) }))
-    .filter(({ assessment }) => assessment.shortage > 0)
-    .sort((a, b) => deficit(b.assessment) - deficit(a.assessment)
-      || a.village.name.localeCompare(b.village.name))
+  const needs = villages.map(village => {
+    const assessment = assess(village, resource)
+    return { village, assessment, priority: scorePriority(village, assessment, village.isolationDays) }
+  }).filter(item => item.assessment.shortage > 0).sort(comparePriority)
   const shortage = quantity(needs.reduce((sum, item) => sum + item.assessment.shortage, 0))
   return {
     stock, shortage,
