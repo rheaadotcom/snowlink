@@ -2,9 +2,11 @@
 
 **Deliver Before Disaster** · WeMakeDevs × AWS Winter Hacks 2026
 
-SnowLink is a browser-based planning simulator for relief coordinators. When winter road closures could isolate several villages, coordinators need to compare local supplies with expected use and see where central stock may fall short. Phase 1 makes those gaps visible before anyone approves a delivery.
+SnowLink is a browser-based planning simulator for relief coordinators. When winter road closures could isolate several villages, coordinators need to compare local supplies with expected use and see where central stock may fall short. The simulator compares three ways to share limited warehouse stock and lets coordinators review the consequences before saving a proposal.
 
 [Desktop dashboard](docs/overview-1440.png) · [Full overview](docs/overview-full.png) · [Laptop](docs/overview-1366.png) · [Tablet](docs/overview-768.png) · [Mobile](docs/overview-390.png)
+
+[Smart Allocation](docs/allocation-1440.png) · [Laptop](docs/allocation-1366.png) · [Tablet](docs/allocation-768.png) · [Mobile](docs/allocation-390.png) · [Priority explanation](docs/allocation-explanation.png) · [Action Plans](docs/action-plans.png)
 
 ## Run locally
 
@@ -23,7 +25,7 @@ npm run lint
 npm run build
 ```
 
-The test command runs Node's built-in test runner with TypeScript stripping. It checks risk boundaries, scenario overrides, units, coverage, prioritisation, input validation and storage recovery.
+The test command runs Node's built-in test runner with TypeScript stripping. It checks risk boundaries, scenario overrides, units, coverage, prioritisation, input validation, CSV escaping, approvals and storage recovery. A fixed seed exercises conservation and determinism across 300 allocation runs.
 
 ## Explore the simulation
 
@@ -32,8 +34,8 @@ The test command runs Node's built-in test runner with TypeScript stripping. It 
 | Overview | Compare village stock and isolation demand. Change resource to update both charts, the allocation preview, village priorities and alerts. The summary cards keep their food and overall-risk scope. |
 | Village Inventory | Edit warehouse stock or create, inspect, edit and delete villages. Search, filter and sort the table. Review resource quantities and daily use for the whole village. |
 | Risk Assessment | Select a village, change isolation days and recalculate. Reset restores the saved value. To persist an isolation change, edit the village in Inventory. |
-| Smart Allocation | Inspect total requirements, stock, potential coverage and unmet demand separately for each resource. Select a resource for the priority ranking. |
-| Action Plans | Review preliminary shortage quantities and the figures behind them. No deliveries are approved or dispatched here. |
+| Smart Allocation | Run and compare three distribution strategies, inspect individual scores and export a scenario. Expand Stored Warehouse Coverage for the original all-resource view. |
+| Action Plans | Save, approve or revisit a simulation plan. Expand All Resource Shortages for the preliminary cross-resource review. |
 | Settings | Check the assumptions and confirm a reset to restore all five demo villages and warehouse stock. |
 
 **All figures are synthetic.** Mana and Harsil in Uttarakhand and Chitkul, Nako and Komic in Himachal Pradesh are real place names. Their sample populations, vulnerable populations, supplies, daily consumption and isolation periods are fictional. The warehouse is fictional too. These scenarios do not describe current conditions.
@@ -42,7 +44,7 @@ Edits stay in this browser's local storage under `snowlink.simulation.v1`. Reloa
 
 ## Calculation assumptions
 
-Every resource is calculated separately. Food uses kilograms, drinking water and heating fuel each use their own litres, and medicines use standard kits. Available kits are whole units. A fractional daily rate can produce fractional kit demand for planning. No kit rounding for dispatch occurs. The model assumes constant daily consumption, no resupply during isolation and no transfers of village surpluses.
+Every resource is calculated separately. Food uses kilograms, drinking water and heating fuel each use their own litres, and medicines use standard kits. Available kits are whole units. A fractional daily rate can produce fractional kit demand for planning. Recommendations cannot exceed a shortage and use whole kits only. The model assumes constant daily consumption, no resupply during isolation and no transfers of village surpluses.
 
 - Required quantity = daily use × expected days of isolation.
 - Shortage = max(0, required − local stock).
@@ -61,11 +63,57 @@ The prototype compares each deficit with that resource’s requirement over the 
 | Moderate | Above 0% and below 25% |
 | Sufficient | No shortfall, including zero demand |
 
-Overall risk uses the worst resource rating. The resource table and ranking use the selected resource. Action plans rank villages by the largest missing share across resources. Ties use village name. Population and vulnerability are informational in Phase 1. The model does not derive consumption from population or predict snowfall, road closures or actual isolation.
+Overall risk uses the worst resource rating. Inventory tables show risk for the selected resource. The all-resource review ranks by the largest missing share and breaks ties by village name. Allocation priority uses the separate weighted score below. The model does not derive consumption from population or predict snowfall or road closures.
+
+## How to run an allocation
+
+1. Open Smart Allocation. The first results use Priority First and saved inventory. Choose a resource, simulated stock, strategy and a Balanced Relief target. Blank isolation days keep each village’s saved period. An entry replaces that period for all villages in the scenario.
+2. Select **Run Allocation** to apply the controls. Results, comparison, export and plan review always reflect the last applied scenario. **Reset Scenario** reloads the last applied resource’s stored stock and per-village durations, selects Priority First and restores a 25% target. Updating inventory or switching resources elsewhere clears the custom scenario.
+3. Select **Explain** for the inputs, score contributions and allocation rationale. Sort or filter the table as needed. **Export CSV** downloads every eligible row in priority order for the applied run, including units, scenario inputs, rationale and simulation disclosure. User text is quoted and spreadsheet formula prefixes are neutralised.
+4. Choose **Review Plan** and **Save plan**. After review, choose **Approve plan** and confirm. Only plans with a positive recommendation can be saved. Approval records a local simulation decision. Inventory stays unchanged and no supplies are reserved, dispatched or delivered.
+
+Open **Saved plans** on Action Plans to revisit a saved scenario after a reload. Unsaved controls and active scenarios are temporary. The separate local key `snowlink.plans.v1` stores the scenario, original input snapshot and review timestamps. Results are reconstructed from that version’s validated inputs. Bump the storage version or migrate records when changing the policy or algorithm. Differences from current inventory or village records mark a snapshot outdated and block approval. Inventory reset preserves plan history. There is no identity verification, cross-tab locking, durable audit trail or central approval service.
+
+## Resource priority
+
+Only villages with a positive shortage for the selected resource enter the allocation queue. All others receive zero and are excluded from coverage comparisons. The definitions below use each village’s effective isolation period. Clamp every normalised factor to [0, 1] before weighting. The score is the sum of contributions out of 100.
+
+| Factor | Points | Normalisation |
+| --- | ---: | --- |
+| Shortage severity | 40 | Shortage ÷ required inventory, or zero if nothing is required |
+| Stock depletion urgency | 30 | 1 − days of stock ÷ 7, or zero with no consumption |
+| Vulnerability | 20 | Vulnerable population ÷ population, or zero for a zero population |
+| Isolation | 10 | Effective isolation days ÷ 14 |
+
+The seven-day window measures near-term depletion separately from the fraction of total demand missing. Fourteen days sets a cap on isolation’s contribution. Both references and all weights are configurable in `src/utils/priority.ts`. Weights must be non-negative and sum to 100. The engine ranks by descending score, then greater depletion urgency, then ascending village ID. Scores use ten decimal places internally and are rounded for display. The prototype assumptions require humanitarian domain review. Risk categories remain based on shortage severity alone.
+
+## Allocation strategies
+
+All three strategies use identical villages, stock, resource and isolation inputs. Each is a deterministic rule with different trade-offs. None guarantees an optimal distribution.
+
+- **Priority First** works down the queue, satisfying each allocatable shortage before moving on. Some villages may receive nothing.
+- **Proportional Distribution** divides stock by each village’s share of total shortage. Quotas are capped by allocatable need. The engine assigns whole steps, then gives the spare steps to the largest fractional remainders, breaking ties by priority. A large or urgent deficit may remain only partially covered.
+- **Balanced Relief** first targets a configurable 0–100% of every shortage (default 25%). Each target rounds up to the next usable step within the cap. If the targets exceed stock, the first pass distributes proportionally to those rounded targets. Otherwise, it assigns the targets and distributes the balance in priority order.
+
+Quantities use integer steps of 0.01 kg or 0.01 L, or one whole medicine kit. Internal BigInt arithmetic keeps quota products exact. A 2.6-kit shortage can receive at most two kits, leaving 0.6 unmet even if warehouse kits remain. Overview potential coverage is the theoretical stock ceiling. Smart Allocation reports coverage from the quantities actually recommended. Remaining demand equals shortage minus recommended quantity. Post-allocation days equal (available + recommended) ÷ daily use. Minimum coverage includes every eligible village, including those receiving zero. No demand displays “No shortage”.
+
+### Example using the demo food stock
+
+With 3,400 kg available for 4,600 kg of shortages, all strategies recommend 3,400 kg in total, leaving 1,200 kg unmet. Both critical villages receive help in every case.
+
+| Strategy | Mana (kg) | Chitkul (kg) | Harsil (kg) | Nako (kg) | Assisted | Fully covered | Minimum coverage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Priority First | 1,900 | 1,500 | 0 | 0 | 2 | 1 | 0% |
+| Proportional Distribution | 1,404.35 | 1,182.61 | 591.30 | 221.74 | 4 | 0 | 73.9% |
+| Balanced Relief at 25% | 1,900 | 1,225 | 200 | 75 | 4 | 1 | 25% |
+
+## AWS integration boundary
+
+The pure functions `allocate(villages, scenario, policy)` and `compareStrategies(villages, scenario, policy)` in `src/utils/allocation.ts` have no browser, storage, clock or React dependencies. They return JSON-compatible data. The browser provider owns scenario state and calls the engine. Plan persistence and CSV downloads are separate services. A future Lambda handler can validate incoming village records, resource, constraints and policy, then call the same functions and return their results via API Gateway. Recheck stock versions server-side before accepting approvals. No AWS resources are provisioned.
 
 ## Code guide
 
-React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts, Lucide and Manrope. Axios is installed for future HTTP integration. Phase 1 makes no backend calls.
+React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts, Lucide and Manrope. Axios is installed for future HTTP integration. The simulator makes no backend calls.
 
 | Path | Responsibility |
 | --- | --- |
@@ -73,21 +121,22 @@ React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Re
 | `src/pages/` | Six application screens |
 | `src/components/layout/`, `ui/` | Responsive navigation, controls, dialogs and status indicators |
 | `src/components/dashboard/`, `charts/`, `inventory/` | Summary, alerts, illustration, Recharts views, reusable table and forms |
+| `src/components/allocation/`, `src/components/plans/` | Scenario controls, charts, rankings, approval and saved plan review |
 | `src/context/`, `src/hooks/` | Shared simulation state and active resource |
-| `src/services/simulation.ts` | Local data adapter, validation on load and storage warnings |
+| `src/services/` | Local inventory, plan snapshots and CSV export |
 | `src/data/`, `src/types/`, `src/utils/` | Demo records, domain contracts, calculations, formatting and validation |
 | `tests/`, `docs/` | Calculation and storage tests, responsive screenshots |
 | `backend/`, `data/` | Reserved for later server-side work and data preparation |
 
 ## Roadmap and limitations
 
-1. **Phase 2** — Agree on allocation objectives with coordinators. Test fairness, vulnerability weighting, kit indivisibility, scarce stock and deterministic ties. Require an explanation for every proposed quantity.
+1. **Phase 2 implemented** — Review the prototype policy, fairness trade-offs, rounding and exclusions with coordinators before considering operational use.
 2. **Phase 3** — Introduce an asynchronous adapter for API Gateway and Lambda behind the provider. Define request validation, authentication, failure handling and access controls before using sensitive data.
 3. **Phase 4** — Persist versioned records in DynamoDB and handle concurrent edits.
 4. **Phase 5** — Develop explainable intervention plans with human approval. Evaluate Amazon Bedrock only if useful for explanations.
 5. **Phase 6** — Test deployment through Amplify, review accessibility and performance, and prepare the final submission.
 
-Phase 1 has no cloud deployment, authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
+SnowLink has no cloud deployment, authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
 
 ## Design and development disclosure
 
