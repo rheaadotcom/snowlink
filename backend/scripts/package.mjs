@@ -13,8 +13,10 @@ const entries = unzipSync(zip)
 assert.deepEqual(Object.keys(entries), ['index.mjs'])
 assert.ok(source.equals(entries['index.mjs']))
 
-// A data URL prevents resolving accidental imports from the local node_modules.
-const { handler } = await import('data:text/javascript;base64,' + Buffer.from(entries['index.mjs']).toString('base64'))
+// The build checks for external dependencies. Import the exact bytes verified above.
+// Keep the packaging smoke test offline even if the invoking shell has a table configured.
+delete process.env.SNOWLINK_TABLE_NAME
+const { handler } = await import(new URL('index.mjs', dist))
 const example = async name => JSON.parse(await readFile(new URL('../examples/' + name + '.json', import.meta.url), 'utf8'))
 const health = await handler(await example('health-event'))
 assert.equal(health.statusCode, 200)
@@ -33,7 +35,17 @@ for (const [path, input, output] of [
   assert.equal(result.statusCode, 200, path)
   assert.deepEqual(JSON.parse(result.body), { ...await example(output), source: info.source }, path)
 }
-console.log('All four packaged routes passed using backend/examples')
+for (const method of ['POST', 'GET']) {
+  const result = await handler({
+    version: '2.0', requestContext: { http: { method } },
+    rawPath: method === 'POST' ? '/api/simulations' : '/api/simulations/' + 'a'.repeat(32),
+    headers: { 'content-type': 'application/json' },
+    body: method === 'POST' ? JSON.stringify({ ...await example('allocation'), syntheticData: true }) : undefined,
+  })
+  assert.equal(result.statusCode, 503)
+  assert.equal(JSON.parse(result.body).error.code, 'STORAGE_UNAVAILABLE')
+}
+console.log('All six packaged routes checked offline. Snapshot storage deliberately unconfigured.')
 await writeFile(new URL('snowlink-api.zip', dist), zip)
 console.log('Verified backend/dist/snowlink-api.zip · index.handler ·', zip.length, 'bytes')
 console.log('SHA-256', createHash('sha256').update(zip).digest('hex'))

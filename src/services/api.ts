@@ -1,10 +1,12 @@
 import type { AllocationRun, Scenario } from '../types/allocation.ts'
-import { apiVersion, routes, type AllocationInput, type ApiResult, type Health, type RiskInput,
+import { apiVersion, isSimulationId, routes, type AllocationInput, type ApiResult, type Health, type RiskInput,
+  type SavedSimulation, type SimulationReference,
   type RiskReport, type SimulationReport, type StrategyMetrics } from '../types/api.ts'
 import { isScenario, strategies } from '../utils/allocation.ts'
 import { metrics, scenarioFor } from '../utils/analysis.ts'
 import { riskOrder } from '../utils/calculations.ts'
 import { resources } from '../utils/resources.ts'
+import { isReference } from '../utils/snapshots.ts'
 import { isVillage } from '../utils/validation.ts'
 
 export class ApiFailure extends Error {}
@@ -54,12 +56,11 @@ function checkMetrics(value: StrategyMetrics, scenario: Scenario) {
       || (value.coverage === null) !== (value.shortage === 0)) invalid()
 }
 
-function checkRun(run: AllocationRun, input: AllocationInput) {
-  const scenario = scenarioFor(input)
+function checkRun(run: AllocationRun, scenario: Scenario, input?: AllocationInput) {
   checkMetrics(run, scenario)
   if (run.scenario.strategy !== scenario.strategy || !Array.isArray(run.rows)
-    || run.rows.length > input.villages.length) invalid()
-  const ids = new Set(input.villages.map(village => village.id))
+    || run.rows.length > (input?.villages.length ?? 100)) invalid()
+  const ids = new Set(input?.villages.map(village => village.id) ?? run.rows.map(row => row?.village?.id))
   let allocated = 0
   let shortage = 0
   for (const row of run.rows) {
@@ -95,11 +96,20 @@ export function createApiClient(base: string, timeoutMs = 12_000, fetcher = fetc
     const combined = AbortSignal.any([deadline, signal])
     try {
       const response = await fetcher(endpoint(base) + path, {
+        referrerPolicy: 'no-referrer', cache: 'no-store',
         method: input ? 'POST' : 'GET',
         headers: input ? { 'Content-Type': 'application/json' } : {},
         body: input ? JSON.stringify(input) : undefined,
         credentials: 'omit', redirect: 'error', signal: combined,
       })
+      if (path.startsWith(routes.simulations)) {
+        if (response.status === 404 && !input) throw new ApiFailure('Simulation not found or expired. Check the ID.')
+        if (response.status === 409) throw new ApiFailure('The ID was already in use. Try saving again.')
+        if (response.status === 400 && input) throw new ApiFailure('Check the scenario limits and use synthetic place names only.')
+        if (response.status === 503 || response.status === 404) throw new ApiFailure('Simulation storage is unavailable. Try again later.')
+        if (response.status === 504) throw new ApiFailure('Storage timed out. The operation could not be confirmed.')
+        if (response.ok && response.status !== (input ? 201 : 200)) invalid()
+      }
       if (!response.ok) throw new ApiFailure(statusText[response.status] ?? 'The API could not complete this request.')
       return await response.json()
     } catch (error) {
@@ -117,7 +127,34 @@ export function createApiClient(base: string, timeoutMs = 12_000, fetcher = fetc
     return reply
   }
 
+  function checkReceipt(reply: ApiResult<unknown>, reference: SimulationReference) {
+    checkSource(reply)
+    if (reply.synthetic !== true || !isReference(reference) || reference.source !== reply.source
+      || reference.expiresAt <= Date.now() / 1000) invalid()
+  }
+
   return {
+    get historyKey() { return 'snowlink.simulations.v1:' + endpoint(base) },
+    async saveSimulation(input: AllocationInput, signal: AbortSignal) {
+      const { villages, warehouse, scenario } = input
+      const reply = await post<SimulationReference>(routes.simulations, {
+        villages, warehouse, scenario, syntheticData: true,
+      }, signal)
+      checkReceipt(reply, reply.data)
+      const applied = scenarioFor(input)
+      for (const key of Object.keys(applied) as (keyof Scenario)[]) {
+        if (reply.data.scenario[key] !== applied[key]) invalid()
+      }
+      return reply.data
+    },
+    async openSimulation(id: string, signal: AbortSignal) {
+      if (!isSimulationId(id)) throw new ApiFailure('Enter the full 32-character simulation ID.')
+      const reply = await send<ApiResult<SavedSimulation>>(routes.simulations + '/' + id, signal)
+      checkReceipt(reply, reply?.data?.reference)
+      if (reply.data.reference.id !== id) invalid()
+      checkRun(reply.data.run, reply.data.reference.scenario)
+      return reply.data
+    },
     async health(signal: AbortSignal) {
       const data = await send<Health>(routes.health, signal)
       checkSource(data)
@@ -143,7 +180,7 @@ export function createApiClient(base: string, timeoutMs = 12_000, fetcher = fetc
       ])
       const run = simulation.data
       const comparisons = comparison.data
-      checkRun(run, input)
+      checkRun(run, scenarioFor(input), input)
       if (comparison.source !== simulation.source || !Array.isArray(comparisons)
         || comparisons.length !== strategies.length) invalid()
       const selected = metrics(run)

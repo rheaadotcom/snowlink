@@ -8,6 +8,7 @@ const Overview = lazy(() => import('./pages/Overview'))
 const VillageInventory = lazy(() => import('./pages/VillageInventory'))
 const RiskAssessment = lazy(() => import('./pages/RiskAssessment'))
 const SmartAllocation = lazy(() => import('./pages/SmartAllocation'))
+const SavedSimulations = lazy(() => import('./pages/SavedSimulations'))
 const ActionPlans = lazy(() => import('./pages/ActionPlans'))
 const Settings = lazy(() => import('./pages/Settings'))
 
@@ -21,6 +22,7 @@ export default function App() {
               <Route index element={<Overview />} />
               <Route path="inventory" element={<VillageInventory />} />
               <Route path="risk" element={<RiskAssessment />} />
+              <Route path="simulations" element={<SavedSimulations />} />
               <Route element={<AllocationProvider><Outlet /></AllocationProvider>}>
                 <Route path="allocation" element={<SmartAllocation />} />
                 <Route path="plans" element={<ActionPlans />} />

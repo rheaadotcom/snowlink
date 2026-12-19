@@ -7,6 +7,7 @@ export const routes = {
   risk: '/api/risk/analyze',
   simulate: '/api/allocation/simulate',
   compare: '/api/allocation/compare',
+  simulations: '/api/simulations',
 } as const
 
 export type RiskInput = Pick<Village, 'inventory' | 'dailyConsumption' | 'isolationDays'>
@@ -40,6 +41,26 @@ export interface Health {
   timestamp: string
   source: ApiSource
 }
+export type SnapshotStorage = 'dynamodb' | 'memory'
+export interface SimulationReference {
+  id: string
+  source: ApiSource
+  storage: SnapshotStorage
+  createdAt: string
+  expiresAt: number
+  scenario: Scenario
+}
+export interface SavedSimulation {
+  reference: SimulationReference
+  run: AllocationRun
+}
+
+export const retentionSeconds = 7 * 24 * 60 * 60
+
+export function isSimulationId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{32}$/.test(value)
+}
+
 export interface ApiError {
   error: { code: string; message: string }
 }

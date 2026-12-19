@@ -8,6 +8,8 @@ SnowLink is a browser-based planning simulator for relief coordinators. When win
 
 [Smart Allocation](docs/allocation-1440.png) · [Laptop](docs/allocation-1366.png) · [Tablet](docs/allocation-768.png) · [Mobile](docs/allocation-390.png) · [Priority explanation](docs/allocation-explanation.png) · [Action Plans](docs/action-plans.png)
 
+[Saved Simulations desktop](docs/saved-simulations-1440.png) · [Mobile](docs/saved-simulations-375.png) · [Save receipt](docs/simulation-receipt-375.png) · IDs masked in screenshots
+
 ## Run locally
 
 Use Node.js 22.13+ on the 22.x line or a current Node 24 LTS release, with npm. The development environment used Node 22.23.2.
@@ -36,6 +38,7 @@ The test command runs Node's built-in test runner with TypeScript stripping. It 
 | Risk Assessment | Select a village, change isolation days and recalculate. Reset restores the saved value. To persist an isolation change, edit the village in Inventory. |
 | Smart Allocation | Run and compare three distribution strategies, inspect individual scores and export a scenario. Expand Stored Warehouse Coverage for the original all-resource view. |
 | Action Plans | Save, approve or revisit a simulation plan. Expand All Resource Shortages for the preliminary cross-resource review. |
+| Saved Simulations | Open by ID or from this browser’s history, inspect frozen allocations and export CSV. |
 | Settings | Check the assumptions and confirm a reset to restore all five demo villages and warehouse stock. |
 
 **All figures are synthetic.** Mana and Harsil in Uttarakhand and Chitkul, Nako and Komic in Himachal Pradesh are real place names. Their sample populations, vulnerable populations, supplies, daily consumption and isolation periods are fictional. The warehouse is fictional too. These scenarios do not describe current conditions.
@@ -107,9 +110,40 @@ With 3,400 kg available for 4,600 kg of shortages, all strategies recommend 3,40
 | Proportional Distribution | 1,404.35 | 1,182.61 | 591.30 | 221.74 | 4 | 0 | 73.9% |
 | Balanced Relief at 25% | 1,900 | 1,225 | 200 | 75 | 4 | 1 | 25% |
 
-## Phase 3 serverless API
+## Phase 4 saved simulations
 
-SnowLink runs offline by default. With a configured API URL, Risk Assessment sends the selected supplies, daily consumption and duration. Smart Allocation and live Action Plans send a synthetic village and warehouse snapshot plus the applied scenario. The overview, inventory editing, exports, saved plans and approvals remain local. The API is stateless. There is no database, dispatch or CRUD endpoint.
+**[Snapshot architecture, operator checklist and PowerShell tests](docs/SIMULATIONS.md)**
+
+Smart Allocation can save an immutable synthetic result for seven days. Choose **Run Allocation**, then **Save Simulation** and **Confirm save**. The Lambda revalidates the applied inputs and runs the same allocation engine. After DynamoDB acknowledges the conditional write, copy the receipt ID. In **Saved Simulations**, open a remembered reference or enter an ID from another browser. Review the original allocations, explanations and metrics or export the historical CSV. No action deducts warehouse stock, approves a plan or dispatches supplies.
+
+| Route | Input | Result |
+| --- | --- | --- |
+| `POST /api/simulations` | [Allocation inputs and syntheticData confirmation](backend/examples/snapshot.json) | 201 with ID, applied scenario, source, storage, save time and expiry |
+| `GET /api/simulations/{id}` | 32-character opaque ID | 200 with the receipt and saved allocation run, or 404 for a missing or expired item |
+
+**Only use synthetic data.** Anyone with an ID can read its simulation. The API has no authentication or tenant isolation. Avoid logging identifiers or raw paths. The browser remembers up to 50 references per API base. There is no global listing, scan, record editing or deletion API. Cloud saving occurs only on confirmation. The calculation badge identifies the engine and the receipt separately identifies the storage. A local Action Plan stays in browser storage. A failed cloud write never creates a success receipt.
+
+The AWS SDK v3 document client uses the Lambda execution role. `SNOWLINK_TABLE_NAME=SnowLinkData` belongs in Lambda only. In Mumbai, the existing on-demand table uses a string partition key `id`. A versioned item includes ISO `createdAt`, numeric `expiresAt`, scenario settings, validated inputs, compact allocation rows, summary metrics and a synthetic flag. The function needs only `dynamodb:PutItem` and `dynamodb:GetItem` scoped to that table. **Verify DynamoDB TTL is enabled on `expiresAt`** for automatic cleanup. The API rejects expired records independently of cleanup. Check the two routes and the existing CORS allowlist before testing on AWS.
+
+For a no-cost local demonstration use the following first terminal. The temporary store clears on restart. The local server never writes to AWS.
+
+```powershell
+$env:SNOWLINK_LOCAL_SNAPSHOTS = 'memory'
+npm run api:dev
+```
+
+In another PowerShell terminal
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8787'
+npm run dev
+```
+
+The receipt says **Local test storage**. Without the memory flag the local snapshot routes return 503. With no API URL, the existing offline engine and local plans remain available. Run `npm test` for mocked database and regression tests and `npm run test:ui` for browser checks using a local Chrome installation. A successful local run does not verify the deployed database path.
+
+## Calculation API and deployment
+
+SnowLink runs offline by default. With a configured API URL, Risk Assessment sends the selected supplies, daily consumption and duration. Smart Allocation and live Action Plans send a synthetic village and warehouse snapshot plus the applied scenario. The overview, inventory editing, exports, saved plans and approvals remain local. The calculation routes are stateless. Only the two snapshot routes persist data.
 
 ```text
 React screens -> useEngine -> browser calculations (default or explicit fallback)
@@ -118,7 +152,7 @@ React screens -> useEngine -> browser calculations (default or explicit fallback
                                                               -> shared calculations
 ```
 
-The local HTTP server uses the same router as Lambda. Both use the TypeScript contracts in `src/types/api.ts` and the same risk, priority and allocation functions as the browser. Only the transport and request limits differ. The priority policy is fixed on the server. The client sends the same payload to simulate and compare, checks the selected strategy's metrics against the run, and drops stale responses. When saving a remote recommendation, the browser checks that reopening its input snapshot locally reproduces the allocation.
+The local HTTP server uses the same router as Lambda. Both use the TypeScript contracts in `src/types/api.ts` and the same risk, priority and allocation functions as the browser. Only the transport and request limits differ. The priority policy is fixed on the server. The client sends the same payload to simulate and compare, checks the selected strategy's metrics against the run, and drops stale responses. When saving a remote recommendation as a local Action Plan, the browser checks that reopening its input snapshot locally reproduces the allocation.
 
 ### Choosing an engine
 
@@ -184,7 +218,7 @@ Zero daily use returns `days: null`. Both allocation endpoints require `scenario
 - Use 0–365 whole isolation days, 0–100 whole target percentages and quantities from 0 to 1,000,000,000 with at most two decimal places. Medicine stock must be whole kits. Daily consumption may be fractional. The API rejects unknown fields, invalid overrides and out-of-range values. Offline simulations retain the earlier browser limits.
 - Errors use a stable envelope such as `{"error":{"code":"NOT_FOUND","message":"Route not found."}}`. Expect 400 for invalid input, 403 for disallowed origins or preflights, 404 for unknown routes, 405 with Allow for wrong methods, 413 for oversized JSON, 415 for unsupported content types and 500 for unexpected failures. The handler omits stack traces, exception details and request data from errors and does not log requests.
 - CORS restricts browser access. Direct callers can omit Origin. The API has no authentication or authorisation. Use only synthetic information and trusted endpoints. Add access controls, durable review records and fresh server-side stock checks before any operational use. Human approval is required for real dispatch, which SnowLink cannot perform.
-- Keep credentials out of source control and all `VITE_` variables. Use only the existing restricted account and role. The handler uses no AWS SDK, persistent storage or downstream services.
+- Keep credentials out of source control and all `VITE_` variables. Use only the existing restricted account and role. Only snapshot operations use the AWS SDK. No browser code needs AWS credentials.
 
 ### Build and package
 
@@ -199,7 +233,7 @@ npm run api:package
 Get-FileHash backend/dist/snowlink-api.zip -Algorithm SHA256
 ```
 
-`npm test` runs the earlier suites and the API and client tests. Use `npm run api:test` for the backend and client subset. Tests cover Gateway payloads, validation, preflight, browser parity, strategies, failure handling, timeout and cancellation. `npm run build` creates the static frontend in `dist/`. `api:build` type-checks and bundles the handler for Node 22. `api:package` repeats that build and writes `backend/dist/snowlink-api.zip` with fixed ZIP metadata. It reopens the archive, verifies the single root file `index.mjs` and tests all four routes locally against the examples. Dependencies are bundled. No Lambda layer, separate install, PowerShell compression or Unix zip executable is needed. The generated files are ignored by Git.
+`npm test` runs the earlier suites and the API and client tests. Use `npm run api:test` for the backend and client subset. Tests cover Gateway payloads, validation, preflight, browser parity, strategies, failure handling, timeout and cancellation. `npm run build` creates the static frontend in `dist/`. `api:build` type-checks and bundles the handler for Node 22. `api:package` repeats that build and writes `backend/dist/snowlink-api.zip` with fixed ZIP metadata. It reopens the archive, verifies the single root file `index.mjs` and tests the four calculation and health routes against local examples and checks both snapshot routes with the table disabled. The Node-targeted esbuild bundle includes AWS SDK v3 and rejects unresolved non-builtin imports. Dependencies are bundled. No Lambda layer, separate install, PowerShell compression or Unix zip executable is needed. The generated files are ignored by Git.
 
 ### Manual Lambda deployment
 
@@ -234,12 +268,12 @@ React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Re
 | Path | Responsibility |
 | --- | --- |
 | `src/main.tsx`, `src/App.tsx`, `src/index.css` | Startup, lazy-loaded routes, shared typography and tokens |
-| `src/pages/` | Six application screens |
+| `src/pages/` | Seven application screens |
 | `src/components/layout/`, `ui/` | Responsive navigation, controls, dialogs and status indicators |
 | `src/components/dashboard/`, `charts/`, `inventory/` | Summary, alerts, illustration, Recharts views, reusable table and forms |
 | `src/components/allocation/`, `src/components/plans/` | Scenario controls, charts, rankings, approval and saved plan review |
 | `src/context/`, `src/hooks/` | Shared simulation state and active resource |
-| `src/services/` | Central API client, local inventory, plan snapshots and CSV export |
+| `src/services/` | Central API client, local inventory, plans, simulation references and CSV export |
 | `src/data/`, `src/types/`, `src/utils/` | Demo records, domain contracts, calculations, formatting and validation |
 | `tests/`, `docs/` | Calculation and storage tests, responsive screenshots |
 | `backend/src/` | Lambda entry point, local HTTP adapter, routing, validation, HTTP responses and simulation services |
@@ -248,12 +282,12 @@ React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Re
 ## Roadmap and limitations
 
 1. **Phase 2 implemented** — Review the prototype policy, fairness trade-offs, rounding and exclusions with coordinators before considering operational use.
-2. **Phase 3 implemented locally** — Package and test the API, then verify the deployed Lambda and HTTP API manually. Authentication and access controls remain open.
-3. **Phase 4** — Persist versioned records in DynamoDB and handle concurrent edits.
+2. **Phase 3** — The existing Lambda and HTTP API provide risk and allocation calculations.
+3. **Phase 4 implemented locally** — Verify the manual deployment, automatic cleanup and a real snapshot round trip. Add authentication and tenant isolation before production use.
 4. **Phase 5** — Develop explainable intervention plans with human approval. Evaluate Amazon Bedrock only if useful for explanations.
 5. **Phase 6** — Test deployment through Amplify, review accessibility and performance, and prepare the final submission.
 
-The existing AWS function has not been updated or verified by this work. SnowLink has no authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
+The existing calculation deployment predates these snapshot changes. Live snapshot persistence has not been verified. SnowLink has no authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
 
 ## Design and development disclosure
 

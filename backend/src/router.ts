@@ -2,8 +2,11 @@ import { apiVersion, routes, type ApiResult, type ApiSource } from '../../src/ty
 import { allowedOrigin, readJson, reject, RequestError, respond, type HttpEvent, type HttpResponse } from './http.ts'
 import { analyzeRisk, compare, health, simulate } from './services.ts'
 import { allocationInput, riskInput } from './validation.ts'
+import type { SnapshotRepository } from './repository.ts'
+import { openSnapshot, saveSnapshot } from './snapshots.ts'
 
 interface Options {
+  repository?: SnapshotRepository
   source: ApiSource
   allowedOrigins: string
 }
@@ -14,7 +17,7 @@ const endpoints = new Map<string, (body: unknown) => unknown>([
   [routes.compare, body => compare(allocationInput(body))],
 ])
 
-export function route(event: HttpEvent, options: Options): HttpResponse {
+export function route(event: HttpEvent, options: Options): HttpResponse | Promise<HttpResponse> {
   const responseHeaders: Record<string, string> = {}
   try {
     const method = event?.requestContext?.http?.method
@@ -35,8 +38,13 @@ export function route(event: HttpEvent, options: Options): HttpResponse {
     const path = stage && stage !== '$default' && event.rawPath.startsWith('/' + stage + '/')
       ? event.rawPath.slice(stage.length + 1) : event.rawPath
     const post = endpoints.get(path)
-    if (!post && path !== routes.health) throw new RequestError(404, 'NOT_FOUND', 'Route not found.')
-    const expected = post ? 'POST' : 'GET'
+    const create = path === routes.simulations
+    const prefix = routes.simulations + '/'
+    const id = path.startsWith(prefix) ? path.slice(prefix.length) : undefined
+    if ((!post && !create && id === undefined && path !== routes.health) || id?.includes('/')) {
+      throw new RequestError(404, 'NOT_FOUND', 'Route not found.')
+    }
+    const expected = post || create ? 'POST' : 'GET'
     if (method === 'OPTIONS' && origin) {
       const requested = headers.get('access-control-request-method')
       const extra = headers.get('access-control-request-headers')?.split(',')
@@ -53,12 +61,16 @@ export function route(event: HttpEvent, options: Options): HttpResponse {
       responseHeaders.allow = expected + ', OPTIONS'
       throw new RequestError(405, 'METHOD_NOT_ALLOWED', 'Method not allowed for this route.')
     }
-    const { source } = options
-    if (!post) return respond(200, responseHeaders, health(source))
-    const data = post(readJson(event, headers.get('content-type') ?? ''))
-    return respond(200, responseHeaders, {
+    const { source, repository } = options
+    const success = (data: unknown) => respond(create ? 201 : 200, responseHeaders, {
       apiVersion, source, synthetic: true, data,
     } satisfies ApiResult<unknown>)
+    const read = () => readJson(event, headers.get('content-type') ?? '')
+    if (create || id !== undefined) {
+      const request = id === undefined ? saveSnapshot(read(), source, repository) : openSnapshot(id, source, repository)
+      return request.then(success).catch(error => reject(error, responseHeaders))
+    }
+    return post ? success(post(read())) : respond(200, responseHeaders, health(source))
   } catch (error) {
     return reject(error, responseHeaders)
   }

@@ -44,6 +44,28 @@ export function riskInput(value: unknown): RiskInput {
   return { inventory, dailyConsumption, isolationDays }
 }
 
+export function snapshotInput(value: unknown): AllocationInput {
+  if (!shape(value, ['syntheticData', 'villages', 'warehouse', 'scenario']) || value.syntheticData !== true) {
+    return invalid('Confirm syntheticData and submit only villages, warehouse and scenario.')
+  }
+  const { villages, warehouse, scenario } = value
+  const input = allocationInput({ villages, warehouse, scenario })
+  // Limit stored text to place labels and identifiers. No notes, contact fields, links or secrets.
+  for (const village of input.villages) {
+    // InventoryDialog generates four unsigned 32-bit integers separated by hyphens.
+    const internalId = /^(?:\d{1,10}-){3}\d{1,10}$/.test(village.id)
+    if (!/^[\p{L}\p{M}\p{N}_.-]+$/u.test(village.id)
+      || (!internalId && /\d{10,}/.test(village.id))
+      || ![village.name, village.state].every(label =>
+        /^[\p{L}\p{M}\p{N} .,'’()-]+$/u.test(label) && !/\d{10,}/.test(label))
+      || [village.id, village.name, village.state].some(label =>
+        /(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[a-z0-9]{20,}/i.test(label))) {
+      return invalid('Use synthetic village identifiers and place names only.')
+    }
+  }
+  return input
+}
+
 export function allocationInput(value: unknown): AllocationInput {
   if (!shape(value, ['villages', 'warehouse', 'scenario'])) {
     return invalid('Provide villages, warehouse and scenario.')

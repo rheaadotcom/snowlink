@@ -6,6 +6,7 @@ import { AllocationStats } from '../components/allocation/AllocationStats'
 import { ScenarioForm } from '../components/allocation/ScenarioForm'
 import { StrategyComparison } from '../components/allocation/StrategyComparison'
 import { WarehouseSummary } from '../components/allocation/WarehouseSummary'
+import { SaveSimulation } from '../components/simulations/SaveSimulation'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useAllocation } from '../hooks/useAllocation'
 import { downloadCsv } from '../services/allocationService'
@@ -29,6 +30,7 @@ export default function SmartAllocation() {
             <Link className="btn review-action" to="/plans">
               <ClipboardList size={16} aria-hidden /> Review Plan
             </Link>
+            <SaveSimulation scenario={run.scenario} />
           </div>
         }
       />

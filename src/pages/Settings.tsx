@@ -43,6 +43,12 @@ export default function Settings() {
               : 'Local mode is active. All simulations run in this browser.'}
             {' '}Overview, inventory and saved plan history always use local data.
           </p>
+          <p>
+            {remoteApi
+              ? 'Save Simulation sends a copy of your synthetic inputs to the API for recalculation and storage. Anyone with the ID can view the results for up to seven days.'
+              : 'Cloud storage is unavailable in local mode. Use Action Plans to keep a plan in this browser.'}
+            {' '}Clearing site data removes <Link to="/simulations">saved simulation IDs</Link> from this browser.
+          </p>
           <Link to="/inventory" className="btn"><Database size={16} aria-hidden />Manage inventory</Link>
         </section>
         <section className="card">

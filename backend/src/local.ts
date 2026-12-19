@@ -1,7 +1,9 @@
 import { createServer } from 'node:http'
 import { allowedOrigin, maxBytes, reject, tooLarge, type HttpResponse } from './http.ts'
+import { memoryRepository } from './memory.ts'
 import { route } from './router.ts'
 
+const repository = process.env.SNOWLINK_LOCAL_SNAPSHOTS === 'memory' ? memoryRepository() : undefined
 const port = Number(process.env.PORT ?? 8787)
 const allowedOrigins = process.env.ALLOWED_ORIGINS ??
   'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173'
@@ -32,11 +34,11 @@ const server = createServer({ requestTimeout: 10_000 }, async (req, res) => {
       chunks.push(chunk)
     }
 
-    send(route({
+    send(await route({
       version: '2.0', rawPath: (req.url ?? '').split('?')[0], headers,
       requestContext: { http: { method: req.method ?? '' } },
       body: Buffer.concat(chunks).toString('base64'), isBase64Encoded: true,
-    }, { source: 'local-api', allowedOrigins }))
+    }, { source: 'local-api', allowedOrigins, repository }))
   } catch (error) {
     if (!res.headersSent) send(reject(error, {}))
   }
