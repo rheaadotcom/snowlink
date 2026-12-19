@@ -1,3 +1,4 @@
+import type { RiskInput } from '../types/api.ts'
 import type {
   ActionPlan, AllocationResult, ResourceType, RiskAssessment, RiskLevel, Village, Warehouse,
 } from '../types/index.ts'
@@ -17,7 +18,7 @@ function level(shortage: number, required: number): RiskLevel {
 // Match input precision so decimal arithmetic noise cannot create a false shortage.
 const quantity = (value: number) => Math.round(value * 100) / 100
 
-export function assess(village: Village, resource: ResourceType, isolationDays = village.isolationDays): RiskAssessment {
+export function assess(village: RiskInput, resource: ResourceType, isolationDays = village.isolationDays): RiskAssessment {
   const available = village.inventory[resource]
   const daily = village.dailyConsumption[resource]
   const required = quantity(daily * isolationDays)
@@ -29,7 +30,7 @@ export function assess(village: Village, resource: ResourceType, isolationDays =
   }
 }
 
-export function overallRisk(village: Village, daysOverride?: number): RiskLevel {
+export function overallRisk(village: RiskInput, daysOverride?: number): RiskLevel {
   const ranks = resources.map(resource => riskOrder.indexOf(assess(village, resource, daysOverride).risk))
   return riskOrder[Math.min(...ranks)]
 }

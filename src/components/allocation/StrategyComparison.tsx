@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
-import type { AllocationRun, Scenario, Strategy } from '../../types/allocation'
+import type { StrategyMetrics } from '../../types/api'
+import type { Scenario, Strategy } from '../../types/allocation'
 import { strategyLabels } from '../../utils/allocation'
 import { fmt, labels, percent, units } from '../../utils/resources'
 
-export function StrategyComparison({ runs, scenario }: { runs: AllocationRun[], scenario: Scenario }) {
+export function StrategyComparison({ runs, scenario }: { runs: StrategyMetrics[], scenario: Scenario }) {
   const { resource, target } = scenario
   const unit = units[resource]
   const notes: Record<Strategy, string> = {

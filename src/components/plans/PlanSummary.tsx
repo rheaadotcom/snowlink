@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BadgeCheck, Check, CircleAlert, Clock3, Download, Save } from 'lucide-react'
 import type { AllocationRun, SavedPlan } from '../../types/allocation'
+import { EngineBadge, EngineStatus } from '../ui/EngineStatus'
 import { useAllocation } from '../../hooks/useAllocation'
 import { downloadCsv } from '../../services/allocationService'
 import { strategyLabels } from '../../utils/allocation'
@@ -50,7 +51,7 @@ export function PlanHistory({ value, onChange }: HistoryProps) {
 }
 
 export function PlanSummary({ run, plan }: { run: AllocationRun, plan?: SavedPlan }) {
-  const { savePlan, approvePlan } = useAllocation()
+  const { savePlan, approvePlan, engine } = useAllocation()
   const [confirming, setConfirming] = useState(false)
   const { scenario, allocated, remaining, coverage, shortage, assisted } = run
   const { resource, stock, strategy, isolationDays, target } = scenario
@@ -65,6 +66,7 @@ export function PlanSummary({ run, plan }: { run: AllocationRun, plan?: SavedPla
           <ResourceIcon resource={resource} />
           <h2>{name} allocation</h2>
           {shortage > 0 && <PlanStatus plan={plan} />}
+          {plan ? <EngineBadge source="browser" /> : <EngineStatus state={engine} />}
         </div>
         <div className="ap-actions">
           <button className="btn" disabled={!run.rows.length} onClick={() => downloadCsv(run)}>
@@ -93,7 +95,7 @@ export function PlanSummary({ run, plan }: { run: AllocationRun, plan?: SavedPla
       </dl>
       {plan && (
         <p className="ap-timestamp">
-          Saved <time dateTime={plan.savedAt}>{dateFormat.format(new Date(plan.savedAt))}</time>
+          Reconstructed from the saved inputs in this browser. Saved <time dateTime={plan.savedAt}>{dateFormat.format(new Date(plan.savedAt))}</time>
           {plan.approvedAt && <> · Approved <time dateTime={plan.approvedAt}>{dateFormat.format(new Date(plan.approvedAt))}</time></>}
         </p>
       )}

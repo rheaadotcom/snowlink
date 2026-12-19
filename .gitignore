@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Serverless build output and local configuration
+backend/dist/
+.env
+.env.*
+!.env.example
+.aws/

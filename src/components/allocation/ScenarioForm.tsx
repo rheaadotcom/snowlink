@@ -1,5 +1,6 @@
 import { Play, RotateCcw, SlidersHorizontal, Warehouse } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { EngineStatus } from '../ui/EngineStatus'
 import { useAllocation } from '../../hooks/useAllocation'
 import { useSimulation } from '../../hooks/useSimulation'
 import type { ResourceType } from '../../types'
@@ -16,7 +17,7 @@ function draftFor({ resource, strategy, stock, isolationDays, target }: Scenario
 
 export function ScenarioForm() {
   const { warehouse } = useSimulation()
-  const { run: { scenario }, runScenario, resetScenario } = useAllocation()
+  const { run: { scenario }, engine, runScenario, resetScenario } = useAllocation()
   const [draft, setDraft] = useState(() => draftFor(scenario))
   const { resource, strategy, stock, days, target } = draft
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftFor(scenario))
@@ -42,7 +43,10 @@ export function ScenarioForm() {
 
   return (
     <form className="card allocation-config" onSubmit={submit}>
-      <h2><SlidersHorizontal size={18} aria-hidden /> Allocation Scenario</h2>
+      <div className="engine-heading">
+        <h2><SlidersHorizontal size={18} aria-hidden /> Allocation Scenario</h2>
+        <EngineStatus state={engine} />
+      </div>
       <div className="scenario-fields">
         <label>
           Resource

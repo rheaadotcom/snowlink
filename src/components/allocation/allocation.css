@@ -23,9 +23,9 @@
   gap: 16px;
   align-items: center;
 }
-.allocation-config > h2, .scenario-fields { grid-column: 1 / -1; }
-.allocation-config > h2 { display: flex; align-items: center; gap: 9px; }
-.allocation-config > h2 svg { color: var(--purple); }
+.allocation-config > .engine-heading, .scenario-fields { grid-column: 1 / -1; }
+.allocation-config .engine-heading h2 { display: flex; align-items: center; gap: 9px; }
+.allocation-config .engine-heading h2 svg { color: var(--purple); }
 .allocation-config.card, .allocation-chart.card { padding-block: 18px; }
 .scenario-fields {
   display: grid;

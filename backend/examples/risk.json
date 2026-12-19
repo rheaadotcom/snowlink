@@ -1,0 +1,15 @@
+{
+  "inventory": {
+    "food": 1300,
+    "water": 14400,
+    "medicines": 30,
+    "fuel": 540
+  },
+  "dailyConsumption": {
+    "food": 320,
+    "water": 2400,
+    "medicines": 4,
+    "fuel": 120
+  },
+  "isolationDays": 10
+}

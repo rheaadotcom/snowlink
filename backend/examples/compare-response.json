@@ -1,0 +1,61 @@
+{
+  "apiVersion": "1.0",
+  "source": "local-api",
+  "synthetic": true,
+  "data": [
+    {
+      "scenario": {
+        "resource": "food",
+        "strategy": "priority",
+        "stock": 950,
+        "target": 25,
+        "isolationDays": null
+      },
+      "shortage": 1900,
+      "allocated": 950,
+      "remaining": 950,
+      "warehouseLeft": 0,
+      "coverage": 50,
+      "assisted": 1,
+      "fullyCovered": 0,
+      "criticalAssisted": 1,
+      "minimumCoverage": 50
+    },
+    {
+      "scenario": {
+        "resource": "food",
+        "strategy": "proportional",
+        "stock": 950,
+        "target": 25,
+        "isolationDays": null
+      },
+      "shortage": 1900,
+      "allocated": 950,
+      "remaining": 950,
+      "warehouseLeft": 0,
+      "coverage": 50,
+      "assisted": 1,
+      "fullyCovered": 0,
+      "criticalAssisted": 1,
+      "minimumCoverage": 50
+    },
+    {
+      "scenario": {
+        "resource": "food",
+        "strategy": "balanced",
+        "stock": 950,
+        "target": 25,
+        "isolationDays": null
+      },
+      "shortage": 1900,
+      "allocated": 950,
+      "remaining": 950,
+      "warehouseLeft": 0,
+      "coverage": 50,
+      "assisted": 1,
+      "fullyCovered": 0,
+      "criticalAssisted": 1,
+      "minimumCoverage": 50
+    }
+  ]
+}

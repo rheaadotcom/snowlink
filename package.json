@@ -8,7 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test --test-reporter=spec tests/*.test.mjs"
+    "api:dev": "node --experimental-strip-types backend/src/local.ts",
+    "api:build": "tsc -p backend/tsconfig.json && node backend/scripts/build.mjs",
+    "api:package": "npm run api:build && node backend/scripts/package.mjs",
+    "api:test": "node --experimental-strip-types --test --test-reporter=spec backend/tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test --test-reporter=spec tests/*.test.mjs backend/tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -30,6 +34,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fflate": "0.8.4",
     "globals": "^17.15.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",

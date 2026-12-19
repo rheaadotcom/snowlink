@@ -1,9 +1,12 @@
 import { createContext, useContext } from 'react'
+import type { EngineState } from './useEngine'
+import type { StrategyMetrics } from '../types/api'
 import type { AllocationRun, SavedPlan, Scenario } from '../types/allocation'
 
 export interface AllocationContextValue {
   run: AllocationRun
-  comparisons: AllocationRun[]
+  comparisons: StrategyMetrics[]
+  engine: Extract<EngineState, { status: 'ready' }>
   plans: SavedPlan[]
   currentPlan?: SavedPlan
   runScenario: (scenario: Scenario) => void

@@ -31,7 +31,7 @@
 .scenario-results > header { margin: 4px 0 16px; }
 .scenario-results > header h2 { overflow-wrap: anywhere; }
 .scenario-results > header p, .resource-assessment h2 { display: flex; align-items: center; gap: 10px; }
-.scenario-results > header p { font-size: 13px; color: var(--muted); }
+.scenario-results > header p { flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .assessment-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

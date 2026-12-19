@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Boxes, Droplets, Flame, Pill, RotateCcw, ScanLine, Wheat } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -6,25 +6,25 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { RiskIndicator } from '../components/ui/RiskIndicator'
 import { useSimulation } from '../hooks/useSimulation'
 import type { ResourceType, Village } from '../types'
-import { assess, overallRisk } from '../utils/calculations'
-import { duration, fmt, labels, percent, resources, units } from '../utils/resources'
+import { analyzeRisk } from '../utils/analysis'
+import { remoteApi } from '../services/api'
+import { useEngine } from '../hooks/useEngine'
+import { EngineStatus } from '../components/ui/EngineStatus'
+import type { ResourceAssessment as ResourceResult } from '../types/api'
+import { duration, fmt, labels, resources, units } from '../utils/resources'
 import './assessment.css'
 
 const icons = { food: Wheat, water: Droplets, medicines: Pill, fuel: Flame }
 
-function ResourceAssessment({ village, days, resource }: {
+function ResourceAssessment({ village, result, resource }: {
   village: Village
-  days: number
+  result: ResourceResult
   resource: ResourceType
 }) {
   const Icon = icons[resource]
-  const result = assess(village, resource, days)
+  const { explanation } = result
   const daily = village.dailyConsumption[resource]
   const unit = units[resource]
-  const explanation = !days ? 'No supplies are needed for a zero-day scenario.'
-    : !daily ? 'No demand is assumed with daily use set to zero.'
-    : result.shortage ? percent(result.shortage / result.required * 100) + ' of the requirement is missing.'
-    : 'Current stock covers the full isolation period.'
 
   return (
     <article className="card resource-assessment">
@@ -54,7 +54,10 @@ function Scenario({ village, villages, onSelect }: {
   const [input, setInput] = useState(String(village.isolationDays))
   const [days, setDays] = useState(village.isolationDays)
   const [error, setError] = useState(false)
-  const risk = overallRisk(village, days)
+  const payload = useMemo(() => ({
+    inventory: village.inventory, dailyConsumption: village.dailyConsumption, isolationDays: days,
+  }), [village, days])
+  const { data, state } = useEngine(payload, analyzeRisk, remoteApi?.risk)
   const pending = input === '' || Number(input) !== days
 
   function recalculate(event: FormEvent) {
@@ -105,20 +108,22 @@ function Scenario({ village, villages, onSelect }: {
         {error && <p role="alert" id="days-error">Enter a whole number from 0 to 1,000,000,000 days.</p>}
         <p id="scenario-note">Saved isolation period is {duration(village.isolationDays)}. This scenario only changes the results below. Edit Village Inventory to save a new duration.</p>
       </section>
-      <section aria-label="Assessment results" className="scenario-results">
-        <header aria-live="polite" aria-atomic="true">
-          <h2>{village.name} · {duration(days)} of isolation</h2>
-          <p>Overall risk <RiskIndicator risk={risk} /></p>
-        </header>
-        <div className="assessment-grid">
-          {resources.map(resource =>
-            <ResourceAssessment key={resource} resource={resource} village={village} days={days} />
-          )}
-        </div>
-        <p className="muted">
-          Overall risk follows the most severe resource shortfall. These prototype rules cannot predict weather or road closures. <Link to="/settings">View risk thresholds</Link>
-        </p>
-      </section>
+      {data ? (
+        <section aria-label="Assessment results" className="scenario-results">
+          <header aria-live="polite" aria-atomic="true">
+            <h2>{village.name} · {duration(days)} of isolation</h2>
+            <p><EngineStatus state={state} /> Overall risk <RiskIndicator risk={data.overallRisk} /></p>
+          </header>
+          <div className="assessment-grid">
+            {resources.map(resource =>
+              <ResourceAssessment key={resource} resource={resource} village={village} result={data.resources[resource]} />
+            )}
+          </div>
+          <p className="muted">
+            Overall risk follows the most severe resource shortfall. These prototype rules cannot predict weather or road closures. <Link to="/settings">View risk thresholds</Link>
+          </p>
+        </section>
+      ) : <EngineStatus state={state} />}
     </>
   )
 }

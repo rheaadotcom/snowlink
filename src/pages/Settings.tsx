@@ -1,3 +1,4 @@
+import { remoteApi } from '../services/api'
 import { useState } from 'react'
 import { Database, FlaskConical, Info, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -34,7 +35,13 @@ export default function Settings() {
           </p>
           <p>
             The sample includes Mana, Harsil, Chitkul, Nako and Komic, plus a central warehouse.
-            Changes stay in this browser and clearing site data removes them.
+            Edits and approvals are stored in this browser. Clearing site data removes them.
+          </p>
+          <p>
+            {remoteApi
+              ? 'API mode is configured for risk and allocation. Results show their source. You can switch to local calculations after a failed request.'
+              : 'Local mode is active. All simulations run in this browser.'}
+            {' '}Overview, inventory and saved plan history always use local data.
           </p>
           <Link to="/inventory" className="btn"><Database size={16} aria-hidden />Manage inventory</Link>
         </section>

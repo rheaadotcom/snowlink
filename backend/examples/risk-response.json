@@ -1,0 +1,43 @@
+{
+  "apiVersion": "1.0",
+  "source": "local-api",
+  "synthetic": true,
+  "data": {
+    "isolationDays": 10,
+    "overallRisk": "Critical",
+    "resources": {
+      "food": {
+        "available": 1300,
+        "required": 3200,
+        "shortage": 1900,
+        "days": 4.0625,
+        "risk": "Critical",
+        "explanation": "59.4% of the requirement is missing."
+      },
+      "water": {
+        "available": 14400,
+        "required": 24000,
+        "shortage": 9600,
+        "days": 6,
+        "risk": "High",
+        "explanation": "40% of the requirement is missing."
+      },
+      "medicines": {
+        "available": 30,
+        "required": 40,
+        "shortage": 10,
+        "days": 7.5,
+        "risk": "High",
+        "explanation": "25% of the requirement is missing."
+      },
+      "fuel": {
+        "available": 540,
+        "required": 1200,
+        "shortage": 660,
+        "days": 4.5,
+        "risk": "Critical",
+        "explanation": "55% of the requirement is missing."
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "apiVersion": "1.0",
+  "source": "local-api",
+  "synthetic": true,
+  "data": {
+    "scenario": {
+      "resource": "food",
+      "strategy": "balanced",
+      "stock": 950,
+      "target": 25,
+      "isolationDays": null
+    },
+    "rows": [
+      {
+        "village": {
+          "id": "mana",
+          "name": "Mana",
+          "state": "Uttarakhand",
+          "population": 800,
+          "vulnerablePopulation": 160,
+          "inventory": {
+            "food": 1300,
+            "water": 14400,
+            "medicines": 30,
+            "fuel": 540
+          },
+          "dailyConsumption": {
+            "food": 320,
+            "water": 2400,
+            "medicines": 4,
+            "fuel": 120
+          },
+          "isolationDays": 10
+        },
+        "isolationDays": 10,
+        "daily": 320,
+        "available": 1300,
+        "required": 3200,
+        "shortage": 1900,
+        "days": 4.0625,
+        "risk": "Critical",
+        "priority": {
+          "factors": {
+            "severity": 0.59375,
+            "urgency": 0.4196428571428571,
+            "vulnerability": 0.2,
+            "isolation": 0.7142857142857143
+          },
+          "contributions": {
+            "severity": 23.75,
+            "urgency": 12.589285714285714,
+            "vulnerability": 4,
+            "isolation": 7.142857142857143
+          },
+          "score": 47.4821428571
+        },
+        "allocated": 950,
+        "remaining": 950,
+        "postDays": 7.03125,
+        "coverage": 50,
+        "explanation": "The 25% target provides 475 kg. Extra stock follows priority order (rank 1). Recommend 950 kg, leaving 950 kg unmet."
+      }
+    ],
+    "shortage": 1900,
+    "allocated": 950,
+    "remaining": 950,
+    "warehouseLeft": 0,
+    "coverage": 50,
+    "assisted": 1,
+    "fullyCovered": 0,
+    "criticalAssisted": 1,
+    "minimumCoverage": 50
+  }
+}

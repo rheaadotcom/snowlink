@@ -107,13 +107,129 @@ With 3,400 kg available for 4,600 kg of shortages, all strategies recommend 3,40
 | Proportional Distribution | 1,404.35 | 1,182.61 | 591.30 | 221.74 | 4 | 0 | 73.9% |
 | Balanced Relief at 25% | 1,900 | 1,225 | 200 | 75 | 4 | 1 | 25% |
 
-## AWS integration boundary
+## Phase 3 serverless API
 
-The pure functions `allocate(villages, scenario, policy)` and `compareStrategies(villages, scenario, policy)` in `src/utils/allocation.ts` have no browser, storage, clock or React dependencies. They return JSON-compatible data. The browser provider owns scenario state and calls the engine. Plan persistence and CSV downloads are separate services. A future Lambda handler can validate incoming village records, resource, constraints and policy, then call the same functions and return their results via API Gateway. Recheck stock versions server-side before accepting approvals. No AWS resources are provisioned.
+SnowLink runs offline by default. With a configured API URL, Risk Assessment sends the selected supplies, daily consumption and duration. Smart Allocation and live Action Plans send a synthetic village and warehouse snapshot plus the applied scenario. The overview, inventory editing, exports, saved plans and approvals remain local. The API is stateless. There is no database, dispatch or CRUD endpoint.
+
+```text
+React screens -> useEngine -> browser calculations (default or explicit fallback)
+                           -> fetch client -> HTTP API v2 -> Lambda router
+                                                              -> validation
+                                                              -> shared calculations
+```
+
+The local HTTP server uses the same router as Lambda. Both use the TypeScript contracts in `src/types/api.ts` and the same risk, priority and allocation functions as the browser. Only the transport and request limits differ. The priority policy is fixed on the server. The client sends the same payload to simulate and compare, checks the selected strategy's metrics against the run, and drops stale responses. When saving a remote recommendation, the browser checks that reopening its input snapshot locally reproduces the allocation.
+
+### Choosing an engine
+
+| Setting | Where to set it | Behaviour |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Vite environment or `.env.local` copied from [the example](.env.example) | Blank uses **Local engine**. For HTTP testing use `http://127.0.0.1:8787`. For AWS use the HTTPS invoke URL including any named stage, without an endpoint path. Restart Vite or rebuild when it changes. |
+| `ALLOWED_ORIGINS` | Lambda environment or the local server process | Comma-separated exact origins, including scheme and non-default port. Lambda defaults to no browser origins. Local development allows localhost and 127.0.0.1 on ports 5173 and 4173. |
+| `PORT` | Local API process only | Defaults to 8787 on 127.0.0.1. The local server reads process variables directly. |
+
+The client requires HTTPS outside loopback and omits credentials. The API reports **Local API** or **AWS Lambda** via its response source. The Lambda entry point checks the runtime-provided function name. A URL alone never selects the AWS badge. During a request the UI shows a loading state. Failures, including a 12-second timeout, offer **Retry** or **Use local engine**. The latter shows **Local fallback** and a **Retry API** control. Saved plan snapshots always show the local engine on reconstruction.
+
+### Test the API locally on Windows
+
+Run `npm ci` once in the repository root. In the first PowerShell terminal start `npm run api:dev`. In a second one, run the samples below. All example files contain synthetic data.
+
+```powershell
+$base = 'http://127.0.0.1:8787'
+Invoke-RestMethod -DisableKeepAlive -Uri "$base/health"
+Invoke-RestMethod -DisableKeepAlive -Method Post -Uri "$base/api/risk/analyze" -ContentType 'application/json' -InFile backend/examples/risk.json
+Invoke-RestMethod -DisableKeepAlive -Method Post -Uri "$base/api/allocation/simulate" -ContentType 'application/json' -InFile backend/examples/allocation.json
+Invoke-RestMethod -DisableKeepAlive -Method Post -Uri "$base/api/allocation/compare" -ContentType 'application/json' -InFile backend/examples/allocation.json
+$env:VITE_API_BASE_URL = $base
+npm run dev
+```
+
+Use a local origin on the allowlist. To return to offline mode, stop Vite, set `VITE_API_BASE_URL` to blank in any Vite environment files, run `Remove-Item Env:VITE_API_BASE_URL -ErrorAction SilentlyContinue` in that shell and restart Vite. No AWS credentials are required for any local step.
+
+### API reference
+
+Send POST bodies as UTF-8 `application/json`. The JSON files below are complete working examples captured against the loopback server. The health timestamp varies.
+
+| Method and path | Input | Response |
+| --- | --- | --- |
+| `GET /health` | No body. [Lambda event](backend/examples/health-event.json) | [Application, status, API version, UTC timestamp and source](backend/examples/health-response.json) |
+| `POST /api/risk/analyze` | [Inventory, daily usage and isolation days](backend/examples/risk.json) | [Overall risk and four resource assessments](backend/examples/risk-response.json) |
+| `POST /api/allocation/simulate` | [Villages, warehouse and scenario](backend/examples/allocation.json) | [Ranked shortfalls, score components, recommendations, remaining stock and coverage](backend/examples/simulate-response.json) |
+| `POST /api/allocation/compare` | [Identical allocation body](backend/examples/allocation.json) | [Metrics in priority, proportional and balanced order](backend/examples/compare-response.json) |
+
+Example risk request
+
+```json
+{
+  "inventory": { "food": 1300, "water": 14400, "medicines": 30, "fuel": 540 },
+  "dailyConsumption": { "food": 320, "water": 2400, "medicines": 4, "fuel": 120 },
+  "isolationDays": 10
+}
+```
+
+Each successful POST includes `apiVersion`, `source`, `synthetic: true` and `data`. For this request the overall rating is Critical. The response's `data.resources.food` field is
+
+```json
+{
+  "available": 1300, "required": 3200, "shortage": 1900, "days": 4.0625,
+  "risk": "Critical", "explanation": "59.4% of the requirement is missing."
+}
+```
+
+Zero daily use returns `days: null`. Both allocation endpoints require `scenario.resource` (food, water, medicines or fuel) and `scenario.strategy` (priority, proportional or balanced). Optional `stock` overrides the selected warehouse resource, `target` defaults to 25 and null or omitted `isolationDays` retains village durations. Comparison varies only the strategy. The single-village example overrides food stock to 950 kg. It covers 50% of the 1,900 kg deficit, leaving 950 kg unmet and zero simulated stock. The stored warehouse still holds 3,400 kg. A no-demand run has null coverage.
+
+### Validation and safety
+
+- Requests are limited to 128 KiB of decoded JSON and 100 villages. Empty arrays are valid. IDs must be unique. IDs, names and states are 1–80 characters with no outer whitespace or control characters. Population is a whole number from 1 to 10,000,000 and the vulnerable population is a whole number from zero through the population.
+- Use 0–365 whole isolation days, 0–100 whole target percentages and quantities from 0 to 1,000,000,000 with at most two decimal places. Medicine stock must be whole kits. Daily consumption may be fractional. The API rejects unknown fields, invalid overrides and out-of-range values. Offline simulations retain the earlier browser limits.
+- Errors use a stable envelope such as `{"error":{"code":"NOT_FOUND","message":"Route not found."}}`. Expect 400 for invalid input, 403 for disallowed origins or preflights, 404 for unknown routes, 405 with Allow for wrong methods, 413 for oversized JSON, 415 for unsupported content types and 500 for unexpected failures. The handler omits stack traces, exception details and request data from errors and does not log requests.
+- CORS restricts browser access. Direct callers can omit Origin. The API has no authentication or authorisation. Use only synthetic information and trusted endpoints. Add access controls, durable review records and fresh server-side stock checks before any operational use. Human approval is required for real dispatch, which SnowLink cannot perform.
+- Keep credentials out of source control and all `VITE_` variables. Use only the existing restricted account and role. The handler uses no AWS SDK, persistent storage or downstream services.
+
+### Build and package
+
+From the root on Node.js 22.x, after `npm ci`
+
+```powershell
+npm test
+npm run lint
+npm run build
+npm run api:build
+npm run api:package
+Get-FileHash backend/dist/snowlink-api.zip -Algorithm SHA256
+```
+
+`npm test` runs the earlier suites and the API and client tests. Use `npm run api:test` for the backend and client subset. Tests cover Gateway payloads, validation, preflight, browser parity, strategies, failure handling, timeout and cancellation. `npm run build` creates the static frontend in `dist/`. `api:build` type-checks and bundles the handler for Node 22. `api:package` repeats that build and writes `backend/dist/snowlink-api.zip` with fixed ZIP metadata. It reopens the archive, verifies the single root file `index.mjs` and tests all four routes locally against the examples. Dependencies are bundled. No Lambda layer, separate install, PowerShell compression or Unix zip executable is needed. The generated files are ignored by Git.
+
+### Manual Lambda deployment
+
+**This step updates the existing function and must be run manually.** No deployment runs during install, testing, build or packaging. Confirm the intended AWS CLI v2 session for the restricted developer, region `ap-south-1` and existing function `snowlink-api`. Keep a known-good package for rollback. Verify Node.js 22.x, x86_64, 256 MB, 10 seconds, existing role `SnowLinkLambdaExecutionRole` and [handler setting](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-handler.html) **`index.handler`**. The [ZIP layout](https://docs.aws.amazon.com/lambda/latest/dg/nodejs-package.html) places the module at the archive root.
+
+Run each command only after the preceding step succeeds. From the repository root with a verified ZIP, the [code update](https://docs.aws.amazon.com/cli/latest/reference/lambda/update-function-code.html) is
+
+```powershell
+aws lambda update-function-code --region ap-south-1 --function-name snowlink-api --zip-file fileb://backend/dist/snowlink-api.zip --query '{FunctionName:FunctionName,LastUpdateStatus:LastUpdateStatus,CodeSha256:CodeSha256}' --output json
+```
+
+If authorised, [wait for the code update](https://docs.aws.amazon.com/cli/latest/reference/lambda/wait/function-updated.html) and [invoke the existing function](https://docs.aws.amazon.com/cli/latest/reference/lambda/invoke.html) with the synthetic v2 health event.
+
+```powershell
+aws lambda wait function-updated --region ap-south-1 --function-name snowlink-api
+aws lambda invoke --region ap-south-1 --function-name snowlink-api --payload fileb://backend/examples/health-event.json backend/dist/health-response.json
+Get-Content -Raw backend/dist/health-response.json
+```
+
+Check for no FunctionError, a proxy `statusCode` of 200 and a JSON body containing `status: ok` and `source: aws-lambda`. Waiting requires GetFunctionConfiguration and direct testing requires InvokeFunction. If permissions are restricted, an already authorised operator must verify configuration and test the deployment. Do not broaden IAM permissions.
+
+### API Gateway and cost controls
+
+Follow the separate [manual HTTP API guide and verification checklist](docs/API_GATEWAY.md). Use a Lambda proxy integration with payload 2.0 in Mumbai, origin checks in Lambda, Gateway CORS off and a route that forwards preflights. Set the HTTPS invoke URL when building the frontend. A local test does not verify AWS deployment.
+
+Offline and loopback demos make no AWS calls. A live risk assessment uses one POST and a live allocation uses two parallel POSTs. Initial views, retries and preflights may generate additional requests. Budget for Gateway requests, Lambda invocations and duration, data transfer and log ingestion and retention. Use low throttles, short log retention, usage monitoring and budget alerts where available. Do not assume credits eliminate charges. There is no need for provisioned concurrency, EC2, RDS, NAT gateways, EKS, GPU capacity or a database for these calculations.
 
 ## Code guide
 
-React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts, Lucide and Manrope. Axios is installed for future HTTP integration. The simulator makes no backend calls.
+React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts, Lucide and Manrope. The optional API client uses native fetch and AbortSignal.
 
 | Path | Responsibility |
 | --- | --- |
@@ -123,21 +239,22 @@ React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Re
 | `src/components/dashboard/`, `charts/`, `inventory/` | Summary, alerts, illustration, Recharts views, reusable table and forms |
 | `src/components/allocation/`, `src/components/plans/` | Scenario controls, charts, rankings, approval and saved plan review |
 | `src/context/`, `src/hooks/` | Shared simulation state and active resource |
-| `src/services/` | Local inventory, plan snapshots and CSV export |
+| `src/services/` | Central API client, local inventory, plan snapshots and CSV export |
 | `src/data/`, `src/types/`, `src/utils/` | Demo records, domain contracts, calculations, formatting and validation |
 | `tests/`, `docs/` | Calculation and storage tests, responsive screenshots |
-| `backend/`, `data/` | Reserved for later server-side work and data preparation |
+| `backend/src/` | Lambda entry point, local HTTP adapter, routing, validation, HTTP responses and simulation services |
+| `backend/scripts/`, `backend/tests/`, `backend/examples/` | Reproducible package, HTTP and client tests, JSON fixtures |
 
 ## Roadmap and limitations
 
 1. **Phase 2 implemented** — Review the prototype policy, fairness trade-offs, rounding and exclusions with coordinators before considering operational use.
-2. **Phase 3** — Introduce an asynchronous adapter for API Gateway and Lambda behind the provider. Define request validation, authentication, failure handling and access controls before using sensitive data.
+2. **Phase 3 implemented locally** — Package and test the API, then verify the deployed Lambda and HTTP API manually. Authentication and access controls remain open.
 3. **Phase 4** — Persist versioned records in DynamoDB and handle concurrent edits.
 4. **Phase 5** — Develop explainable intervention plans with human approval. Evaluate Amazon Bedrock only if useful for explanations.
 5. **Phase 6** — Test deployment through Amplify, review accessibility and performance, and prepare the final submission.
 
-SnowLink has no cloud deployment, authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
+The existing AWS function has not been updated or verified by this work. SnowLink has no authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
 
 ## Design and development disclosure
 
-The layout takes inspiration from [Amazing UI’s finance dashboard on Dribbble](https://dribbble.com/shots/27696538-Fintech-Finance-Dashboard-Modern-Personal-Finance-Analytics-UI). SnowLink uses its own branding and humanitarian logistics content. OpenAI Codex assisted with the design, implementation, synthetic scenarios, artwork, tests and documentation. Review the assumptions with domain experts before considering operational use.
+The layout takes inspiration from [Amazing UI’s finance dashboard on Dribbble](https://dribbble.com/shots/27696538-Fintech-Finance-Dashboard-Modern-Personal-Finance-Analytics-UI). SnowLink uses its own branding and humanitarian logistics content. OpenAI Codex assisted with the design, frontend, backend, packaging, synthetic scenarios, artwork, tests and documentation. All simulation recommendations use deterministic rules. Review the assumptions with domain experts before considering operational use.
