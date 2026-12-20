@@ -10,9 +10,10 @@ interface StatCardProps {
   value: number
   unit?: string
   description: string
+  total?: number
 }
 
-function StatCard({ title, icon: Icon, tone, value, unit, description }: StatCardProps) {
+function StatCard({ title, icon: Icon, tone, value, unit, description, total }: StatCardProps) {
   return (
     <article className={`card overview-stat stat-${tone}`}>
       <h2>
@@ -21,6 +22,7 @@ function StatCard({ title, icon: Icon, tone, value, unit, description }: StatCar
       </h2>
       <p className="stat-number">
         {fmt(value)}{unit && <span> {unit}</span>}
+        {!!total && <span> of {fmt(total)}</span>}
       </p>
       <p className="muted">{description}</p>
     </article>
@@ -48,6 +50,7 @@ export function SummaryStats() {
         tone={critical ? 'red' : 'olive'}
         title="Critical Villages"
         value={critical}
+        total={villages.length}
         description={critical ? 'Urgent review needed' : 'No critical deficits'}
       />
       <StatCard
@@ -64,7 +67,7 @@ export function SummaryStats() {
         title="Available Warehouse Food"
         value={food.stock}
         unit="kg"
-        description="In central warehouse"
+        description={food.unmet ? `${fmt(food.unmet)} kg below need` : 'In central warehouse'}
       />
     </section>
   )

@@ -19,7 +19,7 @@ export default function Overview() {
     <div className="stack overview">
       <PageHeader
         title="Operations Overview"
-        description="Monitor winter risks. Allocate resources intelligently."
+        description="Check village shortages against the supplies in your warehouse."
         action={
           <Link to="/risk" className="btn primary">
             <ScanLine size={18} aria-hidden /> Run Risk Assessment

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Boxes, Droplets, Flame, Pill, RotateCcw, ScanLine, Wheat } from 'lucide-react'
+import { Boxes, RotateCcw, ScanLine } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -12,24 +12,23 @@ import { useEngine } from '../hooks/useEngine'
 import { EngineStatus } from '../components/ui/EngineStatus'
 import type { ResourceAssessment as ResourceResult } from '../types/api'
 import { duration, fmt, labels, resources, units } from '../utils/resources'
+import { ResourceIcon } from '../components/inventory/StockFields'
+import '../components/inventory/inventory.css'
 import './assessment.css'
-
-const icons = { food: Wheat, water: Droplets, medicines: Pill, fuel: Flame }
 
 function ResourceAssessment({ village, result, resource }: {
   village: Village
   result: ResourceResult
   resource: ResourceType
 }) {
-  const Icon = icons[resource]
   const { explanation } = result
   const daily = village.dailyConsumption[resource]
   const unit = units[resource]
 
   return (
-    <article className="card resource-assessment">
+    <article className="card resource-assessment" data-risk={result.risk}>
       <header>
-        <h2><Icon size={20} aria-hidden />{labels[resource]}</h2>
+        <h2><ResourceIcon resource={resource} />{labels[resource]}</h2>
         <RiskIndicator risk={result.risk} />
       </header>
       <dl>
@@ -37,6 +36,11 @@ function ResourceAssessment({ village, result, resource }: {
         <div><dt>Required</dt><dd>{fmt(result.required)} <small>{unit}</small></dd></div>
         <div><dt>Shortage</dt><dd>{fmt(result.shortage)} <small>{unit}</small></dd></div>
       </dl>
+      {result.required > 0 && (
+        <div className="value-track" aria-hidden>
+          <span style={{ width: (1 - result.shortage / result.required) * 100 + '%' }} />
+        </div>
+      )}
       <div className="assessment-rate">
         <span>Daily use <strong>{fmt(daily)} {unit}</strong></span>
         <span>Stock left <strong>{duration(result.days)}</strong></span>
@@ -106,7 +110,7 @@ function Scenario({ village, villages, onSelect }: {
           </div>
         </form>
         {error && <p role="alert" id="days-error">Enter a whole number from 0 to 1,000,000,000 days.</p>}
-        <p id="scenario-note">Saved isolation period is {duration(village.isolationDays)}. This scenario only changes the results below. Edit Village Inventory to save a new duration.</p>
+        <p id="scenario-note">The saved duration is {duration(village.isolationDays)}. Changes here only affect this assessment.</p>
       </section>
       {data ? (
         <section aria-label="Assessment results" className="scenario-results">

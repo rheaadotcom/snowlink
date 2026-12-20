@@ -1,4 +1,4 @@
-import { Play, RotateCcw, SlidersHorizontal, Warehouse } from 'lucide-react'
+import { ArrowDown, Play, RotateCcw, SlidersHorizontal, Warehouse } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { EngineStatus } from '../ui/EngineStatus'
 import { useAllocation } from '../../hooks/useAllocation'
@@ -45,7 +45,10 @@ export function ScenarioForm() {
     <form className="card allocation-config" onSubmit={submit}>
       <div className="engine-heading">
         <h2><SlidersHorizontal size={18} aria-hidden /> Allocation Scenario</h2>
-        <EngineStatus state={engine} />
+        <div className="scenario-tools">
+          <a href="#comparison">Compare strategies <ArrowDown size={14} aria-hidden /></a>
+          <EngineStatus state={engine} />
+        </div>
       </div>
       <div className="scenario-fields">
         <label>
@@ -68,7 +71,7 @@ export function ScenarioForm() {
         </label>
         <label>
           Allocation strategy
-          <select className="field" value={strategy}
+          <select className="field strategy-field" value={strategy} aria-describedby="strategy-description"
             onChange={e => setDraft({ ...draft, strategy: e.target.value as Strategy })}>
             {strategies.map(key => <option key={key} value={key}>{strategyLabels[key]}</option>)}
           </select>
@@ -90,6 +93,11 @@ export function ScenarioForm() {
       <div className="scenario-context">
         <Warehouse size={15} aria-hidden />
         <p>
+          <span id="strategy-description">{
+            strategy === 'priority' ? 'Fill the highest-priority shortages first.'
+              : strategy === 'proportional' ? 'Share stock in proportion to each shortage.'
+                : 'Aim for the balanced target first, then use priority order.'
+          }</span>
           Stored {labels[resource].toLowerCase()} stock <strong>{fmt(warehouse[resource])} {units[resource]}</strong>
           <span aria-hidden> · </span>Scenarios leave inventory unchanged.
         </p>

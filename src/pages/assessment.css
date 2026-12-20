@@ -1,3 +1,4 @@
+.scenario-controls.card { background: var(--soft); border-color: var(--lavender); }
 .scenario-controls form {
   display: grid;
   grid-template-columns: minmax(175px, 1.6fr) minmax(180px, 1fr) auto;
@@ -29,27 +30,36 @@
   gap: 12px;
 }
 .scenario-results > header { margin: 4px 0 16px; }
-.scenario-results > header h2 { overflow-wrap: anywhere; }
+.scenario-results > header h2 { font-size: 21px; overflow-wrap: anywhere; }
 .scenario-results > header p, .resource-assessment h2 { display: flex; align-items: center; gap: 10px; }
 .scenario-results > header p { flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .assessment-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--panel-gap);
 }
-.resource-assessment h2 svg { color: var(--purple); }
+.resource-assessment[data-risk="Critical"] { --severity: var(--danger); }
+.resource-assessment[data-risk="High"] { --severity: var(--warning); }
+.resource-assessment[data-risk="Moderate"] { --severity: var(--moderate); }
+.resource-assessment[data-risk="Sufficient"] { --severity: var(--success); }
+.resource-assessment dl div:last-child dd { color: var(--severity); }
+.resource-assessment .value-track { height: 8px; background: #e4dfea; }
+.resource-assessment .value-track > span { background: var(--forest); }
 .resource-assessment dl {
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 22px 0 16px;
+  margin: 16px 0;
 }
 .resource-assessment dt { font-size: 12px; color: var(--muted); }
 .resource-assessment dd {
   margin-top: 4px;
-  font-size: clamp(19px, 1.65vw, 25px);
-  letter-spacing: -.025em;
-  font-weight: 680;
+  font-family: var(--display);
+  font-stretch: 93%;
+  font-size: clamp(22px, 1.95vw, 30px);
+  letter-spacing: -.04em;
+  font-weight: 710;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .resource-assessment small { font-size: 13px; color: var(--muted); letter-spacing: normal; }
@@ -59,18 +69,22 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
 }
 .assessment-rate strong { margin-left: 5px; color: var(--ink); font-weight: 680; }
-.resource-assessment p { margin-top: 9px; font-size: 13px; color: var(--muted); }
+.resource-assessment p { margin-top: 10px; font-size: 13px; font-weight: 680; color: var(--severity); }
 
 @media (max-width: 767px) {
   .assessment-grid, .scenario-controls form { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .scenario-controls button { flex: 1; }
 }
 @media (max-width: 420px) {
-  .resource-assessment dd { font-size: 17px; }
+  .resource-assessment dd { font-size: 20px; }
   .resource-assessment small { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .resource-assessment dl { grid-template-columns: minmax(0, 1fr); }
+  .resource-assessment dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .resource-assessment dd { margin: 0; text-align: right; }
 }

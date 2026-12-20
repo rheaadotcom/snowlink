@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { PencilLine } from 'lucide-react'
 import { useSimulation } from '../../hooks/useSimulation'
-import { fmt, labels, resources, units } from '../../utils/resources'
+import { allocation } from '../../utils/calculations'
+import { fmt, labels, percent, resources, units } from '../../utils/resources'
 import { isInventory } from '../../utils/validation'
 import { InventoryDialog } from './InventoryDialog'
 import { FormActions, ResourceIcon, StockFields } from './StockFields'
@@ -31,7 +32,7 @@ function WarehouseForm({ onClose }: { onClose: () => void }) {
 
 export function WarehouseInventory() {
   const [editing, setEditing] = useState(false)
-  const { warehouse } = useSimulation()
+  const { warehouse, villages } = useSimulation()
   return (
     <section className="stock-section" aria-labelledby="warehouse-title">
       <div className="inventory-heading">
@@ -39,12 +40,19 @@ export function WarehouseInventory() {
         <button className="btn" onClick={() => setEditing(true)}><PencilLine size={16} />Edit stock</button>
       </div>
       <dl className="warehouse-cards">
-        {resources.map(key => (
-          <div key={key} className="card">
-            <dt className="stock-name"><ResourceIcon resource={key} />{labels[key]}</dt>
-            <dd>{fmt(warehouse[key])} <span>{units[key]}</span></dd>
-          </div>
-        ))}
+        {resources.map(key => {
+          const { coverage } = allocation(villages, warehouse, key)
+          return (
+            <div key={key} className="card">
+              <dt className="stock-name"><ResourceIcon resource={key} />{labels[key]}</dt>
+              <dd>
+                {fmt(warehouse[key])} <span>{units[key]}</span>
+                <small>{coverage === null ? 'No shortage' : percent(coverage) + ' of shortage covered'}</small>
+                {coverage !== null && <span className="value-track" aria-hidden><span style={{ width: coverage + '%' }} /></span>}
+              </dd>
+            </div>
+          )
+        })}
       </dl>
       {editing && <WarehouseForm onClose={() => setEditing(false)} />}
     </section>

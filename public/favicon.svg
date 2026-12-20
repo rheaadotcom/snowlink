@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img">
   <title>SnowLink</title>
   <defs>
-    <g id="spoke" stroke="#6B4DAC" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <g id="spoke" stroke="#5936BE" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.3">
       <path d="M24 3v14m-5.5-9L24 13.5 29.5 8" fill="none"/>
-      <circle cx="24" cy="3.5" r="1" fill="#6B4DAC"/>
+      <circle cx="24" cy="3.5" r="1" fill="#5936BE"/>
     </g>
   </defs>
   <use href="#spoke"/>
@@ -12,6 +12,6 @@
   <use href="#spoke" transform="rotate(180 24 24)"/>
   <use href="#spoke" transform="rotate(240 24 24)"/>
   <use href="#spoke" transform="rotate(300 24 24)"/>
-  <path d="M24 15.5a8.5 8.5 0 0 0-8.5 8.5c0 5.1 5 9.8 8.5 12.4 3.5-2.6 8.5-7.3 8.5-12.4a8.5 8.5 0 0 0-8.5-8.5Z" fill="#6B4DAC" stroke="#fff" stroke-width="1.5"/>
+  <path d="M24 15.5a8.5 8.5 0 0 0-8.5 8.5c0 5.1 5 9.8 8.5 12.4 3.5-2.6 8.5-7.3 8.5-12.4a8.5 8.5 0 0 0-8.5-8.5Z" fill="#5936BE" stroke="#fff" stroke-width="1.5"/>
   <circle cx="24" cy="24" r="3.6" fill="#fff"/>
 </svg>

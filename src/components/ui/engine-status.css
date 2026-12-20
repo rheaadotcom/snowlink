@@ -23,7 +23,7 @@
 }
 
 .engine-badge {
-  background: #edf1eb;
+  background: var(--sage);
   color: var(--olive);
   padding: 5px 9px;
 }
@@ -34,7 +34,7 @@
 }
 
 .engine-badge[data-source="fallback"] {
-  background: #fff3e4;
+  background: var(--high-bg);
   color: var(--warning);
 }
 
@@ -52,6 +52,17 @@
 
 .engine-feedback > svg { flex-shrink: 0; color: var(--warning); }
 .engine-feedback .engine-spinner { color: var(--purple); }
+
+.engine-feedback[role="status"]::after, .snapshot-lookup[aria-busy="true"]::after {
+  content: "";
+  flex: 1 1 100%;
+  grid-column: 1 / -1;
+  height: 42px;
+  border-radius: var(--radius-control);
+  background: linear-gradient(100deg, var(--table-heading) 30%, var(--soft) 50%, var(--table-heading) 70%) 0 0 / 220% 100%;
+  animation: pending-calculation 1.5s linear infinite;
+}
+@keyframes pending-calculation { to { background-position: -220% 0; } }
 .engine-feedback [role="alert"] { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
 .engine-feedback p { margin-top: 4px; font-size: 13px; }
 .engine-feedback .engine-actions { margin-left: auto; }

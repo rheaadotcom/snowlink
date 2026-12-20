@@ -8,9 +8,9 @@
   width: min(480px, calc(100vw - 32px));
   border: none;
   padding: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: white;
-  box-shadow: 0 12px 48px rgb(32 23 49 / 12%);
+  box-shadow: var(--shadow-dialog);
   animation: modal-in .17s ease-out;
 }
 .snapshot-dialog > div { padding: 24px; display: grid; gap: 16px; }
@@ -29,7 +29,7 @@
 }
 .snapshot-dialog h2 svg, .snapshot-history h2 svg, .snapshot-lookup h2 svg { color: var(--purple); flex: none; }
 .snapshot-dialog h2 .snapshot-success { color: var(--success); }
-.snapshot-dialog .snapshot-scenario { padding: 14px 16px; border-radius: 12px; background: #f6f4fb; }
+.snapshot-dialog .snapshot-scenario { padding: 14px 16px; border-radius: 12px; background: var(--soft); }
 .snapshot-scenario, .snapshot-dates {
   display: grid;
   gap: 2px;
@@ -37,7 +37,7 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.snapshot-scenario strong { color: var(--ink); font-size: 15px; }
+.snapshot-scenario strong { color: var(--ink); font-size: 16px; letter-spacing: -.02em; }
 .snapshot-dates { font-size: 12.5px; }
 .snapshot-badges { flex-wrap: wrap; gap: 8px; }
 .snapshot-storage {
@@ -51,7 +51,7 @@
   font-size: 12px;
   font-weight: 680;
 }
-.snapshot-storage.local { background: #edf0f5; color: #454b5b; }
+.snapshot-storage.local { background: var(--sage); color: var(--forest); }
 .snapshot-receipt { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); font-size: 13px; }
 .snapshot-receipt h3 { font-size: 13px; margin-bottom: 6px; }
 .snapshot-id {
@@ -62,15 +62,17 @@
 }
 .snapshot-id code {
   padding: 10px;
-  background: #f3f4f7;
-  border-radius: 8px;
-  color: #353542;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--ink);
   font-size: 13px;
   user-select: all;
   overflow-wrap: anywhere;
   min-width: 0;
 }
-.snapshot-id .btn { padding-inline: 12px; }
+.snapshot-id .btn { padding-inline: 12px; color: var(--purple-ink); }
+.snapshot-id .btn:has(.lucide-check) { color: var(--success); background: var(--sufficient-bg); }
 .snapshot-id p[role="alert"], .snapshot-receipt p[role="alert"] { color: var(--warning); font-size: 13px; }
 .snapshot-alert {
   display: grid;
@@ -80,8 +82,8 @@
   gap: 8px 12px;
   padding: 14px;
   border-radius: 12px;
-  color: #8d3814;
-  background: #fff4ed;
+  color: var(--danger);
+  background: var(--critical-bg);
   font-size: 13px;
 }
 .snapshot-alert svg { align-self: start; margin-top: 1px; }
@@ -98,18 +100,32 @@
 }
 .snapshot-lookup form { justify-content: flex-end; }
 .snapshot-lookup input { flex: 1; max-width: 410px; }
-.snapshot-lookup a { color: var(--purple-ink); text-decoration: underline; }
+.snapshot-local {
+  background: var(--lavender) url(../dashboard/himalayas.webp) no-repeat right bottom;
+  background-size: min(55%, 620px) auto;
+  background-blend-mode: multiply;
+  border-color: transparent;
+  padding: clamp(22px, 3cqi, 38px);
+}
+.snapshot-local p { max-width: min(52%, 54ch); margin-block: 10px 22px; line-height: 1.65; }
+.snapshot-local .btn.primary { background: var(--night); }
+.snapshot-local .btn.primary:hover { background: var(--purple-ink); }
 .snapshot-lookup h2 + p, .snapshot-history h2 + p { margin-top: 5px; color: var(--muted); font-size: 13px; }
-.snapshot-history ul { margin-top: 18px; }
+.snapshot-history ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+.snapshot-history .empty-state { padding-block: clamp(28px, 4cqi, 54px); }
+.snapshot-history .empty-state h3 { font-size: 21px; letter-spacing: -.035em; }
+.snapshot-history .empty-state .btn { background: var(--night); border-color: transparent; color: white; }
+.snapshot-history .empty-state .btn:hover { background: var(--purple-ink); }
 .snapshot-history li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
   gap: 12px 18px;
   align-items: center;
-  padding-block: 16px;
-  border-top: 1px solid var(--border);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
 }
-.snapshot-history li:last-child { padding-bottom: 0; }
+.snapshot-history li:focus-within { border-color: var(--original-ink); }
 .snapshot-history .snapshot-dates { margin-top: 5px; }
 .snapshot-review .allocation-toolbar { margin-bottom: 14px; }
 .snapshot-review h2 { scroll-margin-top: 90px; }
@@ -134,6 +150,8 @@
 @container allocation (max-width: 770px) {
   .snapshot-lookup { grid-template-columns: minmax(0, 1fr); }
   .snapshot-lookup input { max-width: none; }
+  .snapshot-local p { max-width: none; }
+  .snapshot-local { padding-bottom: 80px; background-size: 58% auto; }
 }
 @container allocation (max-width: 570px) {
   .snapshot-history li { grid-template-columns: minmax(0, 1fr); }
@@ -143,7 +161,8 @@
   .snapshot-history .empty-state { padding-inline: 0; }
 }
 @media (max-width: 480px) {
-  .snapshot-dialog > div { padding: 18px; gap: 14px; }
+  .snapshot-dialog > div { padding: 18px; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .snapshot-lookup form { display: grid; grid-template-columns: minmax(0, 1fr); }
   .snapshot-dialog .snapshot-id code { flex: 1 1 100%; }
   .snapshot-dialog footer .btn { flex: 1 1 auto; padding-inline: 10px; }
 }

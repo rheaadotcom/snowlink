@@ -7,7 +7,7 @@ import { ResourceSelector } from '../ui/ResourceSelector'
 import { ChartCard } from './ChartCard'
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 })
-const axis = { tickLine: false, axisLine: false, tick: { fill: '#606372', fontWeight: 550, fontSize: 12 } }
+const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontWeight: 610, fontSize: 12 } }
 
 export function ResourceDemand() {
   const { villages, resource } = useSimulation()
@@ -33,9 +33,9 @@ export function ResourceDemand() {
                 title={`Available and required ${labels[resource].toLowerCase()} by village (${unit})`}
                 margin={{ top: 10, bottom: 0, left: 0, right: 1 }}
                 barGap={5}
-                barCategoryGap="17%"
+                barCategoryGap="16%"
               >
-                <CartesianGrid stroke="#e3e4eb" strokeDasharray="4 4" vertical={false} />
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 4" vertical={false} />
                 <XAxis
                   {...axis}
                   dataKey="name"
@@ -52,12 +52,12 @@ export function ResourceDemand() {
                 />
                 <Tooltip
                   isAnimationActive={false}
-                  cursor={{ fill: '#f6f5fa', radius: 6 }}
+                  cursor={{ fill: 'var(--chart-cursor)', radius: 6 }}
                   content={({ active, activeIndex }) => {
                     const row = data[Number(activeIndex)]
                     if (!active || !row) return null
                     return (
-                      <div role="status" className="overview-tooltip">
+                      <div role="status" className="chart-tooltip">
                         <strong>{row.name}</strong>
                         <p>Available <b>{fmt(row.available)} {unit}</b></p>
                         <p>Required <b>{fmt(row.required)} {unit}</b></p>
@@ -66,8 +66,8 @@ export function ResourceDemand() {
                     )
                   }}
                 />
-                <Bar dataKey="available" fill="var(--available-ink)" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
-                <Bar dataKey="required" fill="var(--required-ink)" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+                <Bar dataKey="available" fill="var(--available-ink)" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                <Bar dataKey="required" fill="var(--required-ink)" radius={[6, 6, 0, 0]} maxBarSize={36} isAnimationActive={false} />
               </BarChart>
             </div>
           </div>
