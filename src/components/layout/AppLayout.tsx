@@ -1,6 +1,7 @@
-import { ChevronRight, FlaskConical, Menu, PanelLeft } from 'lucide-react'
+import { ChevronRight, Database, FlaskConical, Menu, PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { EngineBadge } from '../ui/EngineStatus'
 import { Sidebar } from './Sidebar'
 import { navigation, settings } from './navigation'
 import './layout.css'
@@ -9,7 +10,9 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
-  const currentPage = [...navigation, settings].find(item => item.to === (pathname.replace(/\/+$/, '') || '/'))?.label
+  const route = pathname.replace(/\/+$/, '') || '/'
+  const currentPage = [...navigation, settings].find(item => item.to === route)?.label
+  const localView = route === '/dashboard' || route === '/inventory'
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -61,13 +64,20 @@ export default function AppLayout() {
             <Menu size={22} />
           </button>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link to="/">
+            <Link to="/dashboard">
               <span>Workspace</span>
               <span><img src="/favicon.svg" width="25" height="25" alt="" />SnowLink</span>
             </Link>
             <ChevronRight size={14} aria-hidden="true" />
             <span aria-current="page">{currentPage}</span>
           </nav>
+          <div className="workspace-status">
+            {localView && <EngineBadge source="browser" />}
+            <span className="workspace-storage">
+              <Database size={15} aria-hidden />
+              {route === '/simulations' ? 'ID history in this browser' : 'Browser inventory'}
+            </span>
+          </div>
           <Link className="mode-link" to="/settings" title="View simulation settings">
             <FlaskConical aria-hidden="true" size={15} strokeWidth={1.9} />
             Simulation Mode

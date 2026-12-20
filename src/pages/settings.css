@@ -1,24 +1,27 @@
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--panel-gap);
 }
 .workspace-settings h2 { display: flex; align-items: center; gap: 10px; }
 .workspace-settings h2 svg { color: var(--purple); }
 .workspace-settings .card p { line-height: 1.7; color: var(--muted); margin-top: 12px; }
 .settings-grid .btn { margin-top: 18px; }
+.settings-grid p a { text-decoration: underline; color: var(--purple-ink); text-underline-offset: 3px; }
+.settings-grid .card:last-child { background: var(--soft); border-color: var(--lavender); }
 .settings-grid dl { margin-top: 15px; }
 .settings-grid dl div {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 15px;
   align-items: center;
-  padding: 8px 0;
+  padding: 13px 0;
   font-size: 13px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--lavender);
 }
 .settings-grid dl div:last-child { padding-bottom: 0; }
 .settings-grid dt { min-width: 103px; }
+.settings-grid dd { font-weight: 650; }
 .settings-reset {
   display: flex;
   align-items: center;

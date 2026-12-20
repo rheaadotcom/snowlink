@@ -33,7 +33,11 @@ function ResultRow({ row, unit }: { row: AllocationRow, unit: string }) {
     <tbody>
       <tr>
         <th scope="row">{village.name}<span className="muted">{village.state}</span></th>
-        <td><small>{columns.priority}</small>{fmt(priority.score)}<span className="muted"> / 100</span></td>
+        <td>
+          <small>{columns.priority}</small>
+          {fmt(priority.score)}<span className="muted"> / 100</span>
+          <span className="value-track" aria-hidden><span style={{ width: priority.score + '%' }} /></span>
+        </td>
         <td><small>{columns.risk}</small><RiskIndicator risk={risk} /></td>
         <td><small>{columns.shortage}</small>{fmt(shortage)} {unit}</td>
         <td><small>{columns.allocated}</small><strong>{fmt(allocated)} {unit}</strong></td>

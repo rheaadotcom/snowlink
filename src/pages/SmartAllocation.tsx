@@ -1,4 +1,5 @@
 import { ClipboardList, Download } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AllocationChart } from '../components/allocation/AllocationChart'
 import { AllocationResults } from '../components/allocation/AllocationResults'
@@ -17,11 +18,22 @@ import '../components/allocation/allocation.css'
 export default function SmartAllocation() {
   const { run, comparisons } = useAllocation()
 
+  // The tour can link here before the API has finished loading the comparison.
+  useEffect(() => {
+    if (window.location.hash !== '#comparison') return
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById('comparison')
+      section?.focus({ preventScroll: true })
+      section?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   return (
     <div className="stack allocation-workspace">
       <PageHeader
         title="Smart Allocation"
-        description="Distribute limited resources where they are needed most."
+        description="Test a supply strategy, then review each recommendation."
         action={
           <div className="allocation-actions">
             <button className="btn" disabled={!run.rows.length} onClick={() => downloadCsv(run)}>
@@ -40,7 +52,7 @@ export default function SmartAllocation() {
       {run.rows.length > 0 && (
         <AllocationResults key={JSON.stringify(run.scenario)} run={run} />
       )}
-      <StrategyComparison runs={comparisons} scenario={run.scenario} />
+      <StrategyComparison runs={comparisons} scenario={run.scenario} villages={run.rows.length} />
       <WarehouseSummary />
     </div>
   )

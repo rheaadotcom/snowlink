@@ -1,4 +1,4 @@
-import { ChevronRight, MountainSnow, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, MountainSnow, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { navigation, settings } from './navigation'
 
@@ -18,10 +18,10 @@ export function Sidebar({ collapsed, close }: SidebarProps) {
   return (
     <div className="sidebar">
       <div className="sidebar-brand">
-        <Link to="/" onClick={close} aria-label="SnowLink overview">
+        <Link to="/dashboard" onClick={close} aria-label={collapsed ? 'SnowLink overview' : undefined}>
           <img src="/favicon.svg" alt="" width="42" height="42" />
           <span className="side-text">
-            <strong>SnowLink</strong>
+            <strong>SnowLink</strong>{' '}
             <small>Deliver Before Disaster</small>
           </span>
         </Link>
@@ -33,10 +33,16 @@ export function Sidebar({ collapsed, close }: SidebarProps) {
       </div>
       <nav className="side-nav" aria-label="Main navigation">
         <span className="side-group side-text">Workspace</span>
-        {navigation.map(link)}
+        {navigation.slice(0, 4).map(link)}
         <hr />
-        <span className="side-group side-text">System</span>
+        <span className="side-group side-text">Review</span>
+        {navigation.slice(4).map(link)}
+        <hr />
         {link(settings)}
+        <Link to="/" title={collapsed ? 'Back to Home' : undefined} onClick={close}>
+          <ArrowLeft size={19} strokeWidth={1.8} aria-hidden />
+          <span className="side-text">Back to Home</span>
+        </Link>
       </nav>
       <Link className="sidebar-workspace" to="/settings" onClick={close} title="About this simulation">
         <MountainSnow aria-hidden="true" size={23} strokeWidth={1.65} />

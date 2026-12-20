@@ -65,7 +65,10 @@ export function VillageTable({ inventory = false }: { inventory?: boolean }) {
   return (
     <section className="card village-directory" aria-label={title}>
       <div className="directory-toolbar">
-        <h2>{title}</h2>
+        <h2>
+          {title}
+          <span className="directory-count"><span className="sr-only">Matching villages </span>{fmt(rows.length)}</span>
+        </h2>
         <div className="directory-filters">
           <label className="village-search">
             <Search aria-hidden size={16} />
@@ -117,12 +120,19 @@ export function VillageTable({ inventory = false }: { inventory?: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ village, days, shortage, risk }) => (
+              {rows.map(({ village, days, shortage, risk, required }) => (
                 <tr key={village.id}>
                   <th scope="row">{village.name}<span>{village.state}</span></th>
                   <td data-label="Population">{fmt(village.population)}</td>
                   <td data-label="Isolation">{duration(village.isolationDays)}</td>
-                  <td data-label="Stock left">{duration(days)}</td>
+                  <td data-label="Stock left">
+                    {duration(days)}
+                    {required > 0 && (
+                      <span className="value-track" aria-hidden>
+                        <span style={{ width: (1 - shortage / required) * 100 + '%' }} />
+                      </span>
+                    )}
+                  </td>
                   <td data-label="Shortage">{fmt(shortage)} {units[resource]}</td>
                   <td><RiskIndicator risk={risk} /></td>
                   <td>

@@ -1,14 +1,18 @@
-# SnowLink
+# SnowLink 2.0
 
 **Deliver Before Disaster** · WeMakeDevs × AWS Winter Hacks 2026
 
 SnowLink is a browser-based planning simulator for relief coordinators. When winter road closures could isolate several villages, coordinators need to compare local supplies with expected use and see where central stock may fall short. The simulator compares three ways to share limited warehouse stock and lets coordinators review the consequences before saving a proposal.
 
-[Desktop dashboard](docs/overview-1440.png) · [Full overview](docs/overview-full.png) · [Laptop](docs/overview-1366.png) · [Tablet](docs/overview-768.png) · [Mobile](docs/overview-390.png)
+**Synthetic demonstration only.** This prototype illustrates planning decisions. It cannot predict a disaster or authorize a delivery.
 
-[Smart Allocation](docs/allocation-1440.png) · [Laptop](docs/allocation-1366.png) · [Tablet](docs/allocation-768.png) · [Mobile](docs/allocation-390.png) · [Priority explanation](docs/allocation-explanation.png) · [Action Plans](docs/action-plans.png)
+[![The SnowLink landing page with an illustrated coordinator and the example food coverage](docs/ui-v2/hero.webp)](docs/ui-v2/landing.webp)
 
-[Saved Simulations desktop](docs/saved-simulations-1440.png) · [Mobile](docs/saved-simulations-375.png) · [Save receipt](docs/simulation-receipt-375.png) · IDs masked in screenshots
+[Full landing page](docs/ui-v2/landing.webp) · [Mobile landing page](docs/ui-v2/landing-mobile.webp) · [Mobile dashboard](docs/ui-v2/dashboard-mobile.webp) · [Implementation report and verification](docs/UI-V2.md)
+
+[![Operations Overview with demand and coverage for five synthetic villages](docs/ui-v2/dashboard.webp)](docs/ui-v2/dashboard.webp)
+
+[Village Inventory](public/previews/inventory.webp) · [Risk Assessment](docs/ui-v2/risk.webp) · [Smart Allocation](docs/ui-v2/allocation.webp) · [Strategy Comparison](public/previews/comparison.webp) · [Saved Simulations](docs/ui-v2/simulations.webp)
 
 ## Run locally
 
@@ -19,12 +23,16 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. No account, AWS configuration or API key is required. Manrope and the artwork are bundled locally. Use `npm run build` for a type-checked production bundle in `dist/`, then `npm run preview` to serve it locally. A future static host must rewrite client routes to `index.html`.
+Open the local URL printed by Vite. No account, AWS configuration or API key is required to explore the simulation. The landing page at `/` uses the fixed demonstration dataset. Choose **Launch Dashboard** or **Explore SnowLink** to open your browser's workspace at `/dashboard`. Use **Back to Home** from the sidebar or mobile menu to return. The product tour supports the arrow keys, Home and End.
+
+Use `npm run build` for a type-checked production bundle in `dist/`, then `npm run preview` to serve it locally. A static host must rewrite application paths to `index.html`. **Before release**, resolve the existing Amplify deep-link 404s. See the [proposed rewrite and verification steps](docs/UI-V2.md#hosting-and-deep-links).
 
 ```sh
 npm test
+npm run test:ui
 npm run lint
 npm run build
+npm run api:package
 ```
 
 The test command runs Node's built-in test runner with TypeScript stripping. It checks risk boundaries, scenario overrides, units, coverage, prioritisation, input validation, CSV escaping, approvals and storage recovery. A fixed seed exercises conservation and determinism across 300 allocation runs.
@@ -33,13 +41,13 @@ The test command runs Node's built-in test runner with TypeScript stripping. It 
 
 | Page | What to try |
 | --- | --- |
-| Overview | Compare village stock and isolation demand. Change resource to update both charts, the allocation preview, village priorities and alerts. The summary cards keep their food and overall-risk scope. |
-| Village Inventory | Edit warehouse stock or create, inspect, edit and delete villages. Search, filter and sort the table. Review resource quantities and daily use for the whole village. |
-| Risk Assessment | Select a village, change isolation days and recalculate. Reset restores the saved value. To persist an isolation change, edit the village in Inventory. |
-| Smart Allocation | Run and compare three distribution strategies, inspect individual scores and export a scenario. Expand Stored Warehouse Coverage for the original all-resource view. |
-| Action Plans | Save, approve or revisit a simulation plan. Expand All Resource Shortages for the preliminary cross-resource review. |
-| Saved Simulations | Open by ID or from this browser’s history, inspect frozen allocations and export CSV. |
-| Settings | Check the assumptions and confirm a reset to restore all five demo villages and warehouse stock. |
+| Overview `/dashboard` | Compare village stock and isolation demand. Change resource to update both charts, the allocation preview, village priorities and alerts. The summary cards keep their food and overall-risk scope. |
+| Village Inventory `/inventory` | Edit warehouse stock or create, inspect, edit and delete villages. Search, filter and sort the table. Review resource quantities and daily use for the whole village. |
+| Risk Assessment `/risk` | Select a village, change isolation days and recalculate. Reset restores the saved value. To persist an isolation change, edit the village in Inventory. |
+| Smart Allocation `/allocation` | Run and compare three distribution strategies, inspect individual scores and export a scenario. Expand Stored Warehouse Coverage for the original all-resource view. |
+| Action Plans `/plans` | Save, approve or revisit a simulation plan. Expand All Resource Shortages for the preliminary cross-resource review. |
+| Saved Simulations `/simulations` | Open by ID or from this browser’s history, inspect frozen allocations and export CSV. |
+| Settings `/settings` | Check the assumptions and confirm a reset to restore all five demo villages and warehouse stock. |
 
 **All figures are synthetic.** Mana and Harsil in Uttarakhand and Chitkul, Nako and Komic in Himachal Pradesh are real place names. Their sample populations, vulnerable populations, supplies, daily consumption and isolation periods are fictional. The warehouse is fictional too. These scenarios do not describe current conditions.
 
@@ -263,12 +271,12 @@ Offline and loopback demos make no AWS calls. A live risk assessment uses one PO
 
 ## Code guide
 
-React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts, Lucide and Manrope. The optional API client uses native fetch and AbortSignal.
+React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Recharts and Lucide. The optional API client uses native fetch and AbortSignal. AWS Amplify hosts the frontend. The browser calls Amazon API Gateway, which invokes AWS Lambda. Lambda runs the same deterministic calculations and reads or writes snapshots in Amazon DynamoDB. Responses travel back through the gateway. Inventory edits and approvals remain in the browser.
 
 | Path | Responsibility |
 | --- | --- |
 | `src/main.tsx`, `src/App.tsx`, `src/index.css` | Startup, lazy-loaded routes, shared typography and tokens |
-| `src/pages/` | Seven application screens |
+| `src/pages/`, `src/components/landing/` | Landing page, keyboard-accessible product tour and seven workspace screens |
 | `src/components/layout/`, `ui/` | Responsive navigation, controls, dialogs and status indicators |
 | `src/components/dashboard/`, `charts/`, `inventory/` | Summary, alerts, illustration, Recharts views, reusable table and forms |
 | `src/components/allocation/`, `src/components/plans/` | Scenario controls, charts, rankings, approval and saved plan review |
@@ -279,16 +287,16 @@ React 19, TypeScript, Vite, Tailwind CSS 4 via its Vite plugin, React Router, Re
 | `backend/src/` | Lambda entry point, local HTTP adapter, routing, validation, HTTP responses and simulation services |
 | `backend/scripts/`, `backend/tests/`, `backend/examples/` | Reproducible package, HTTP and client tests, JSON fixtures |
 
-## Roadmap and limitations
+## Design system
 
-1. **Phase 2 implemented** — Review the prototype policy, fairness trade-offs, rounding and exclusions with coordinators before considering operational use.
-2. **Phase 3** — The existing Lambda and HTTP API provide risk and allocation calculations.
-3. **Phase 4 implemented locally** — Verify the manual deployment, automatic cleanup and a real snapshot round trip. Add authentication and tenant isolation before production use.
-4. **Phase 5** — Develop explainable intervention plans with human approval. Evaluate Amazon Bedrock only if useful for explanations.
-5. **Phase 6** — Test deployment through Amplify, review accessibility and performance, and prepare the final submission.
+Shared tokens live in [src/index.css](src/index.css). Archivo Variable gives large headings a compact shape. Manrope keeps labels and tabular figures legible. Both fonts ship locally. Ivory and white separate reading and working surfaces. Violet identifies actions and lavender groups supporting details. Dark ink, forest green and a restrained citron accent connect the two views. Risk states use text alongside color. See the [design rationale and asset sources](docs/UI-V2.md#design-and-assets).
 
-The existing calculation deployment predates these snapshot changes. Live snapshot persistence has not been verified. SnowLink has no authentication, advanced optimisation, live feeds, maps, real-time alerts or generated AI recommendations.
+## Verification and limitations
+
+The final verification passed lint, production build, Lambda packaging, 66 unit/contract tests, one isolated browser workflow and 38 manual browser checks across routes and viewport sizes. Live API Gateway/Lambda health, preflight, risk, allocation and comparison checks passed. The final run did not repeat the DynamoDB save/readback, and automatic deletion after expiry remains unverified. See the [full checks and release limitations](docs/UI-V2.md#verification).
+
+Keep IDs private. Anyone with an ID can retrieve its snapshot while available. There is no authentication or tenant isolation. SnowLink has no live feeds or disaster forecasts. Decisions require human review of the data, assumptions, exclusions and fairness trade-offs.
 
 ## Design and development disclosure
 
-The layout takes inspiration from [Amazing UI’s finance dashboard on Dribbble](https://dribbble.com/shots/27696538-Fintech-Finance-Dashboard-Modern-Personal-Finance-Analytics-UI). SnowLink uses its own branding and humanitarian logistics content. OpenAI Codex assisted with the design, frontend, backend, packaging, synthetic scenarios, artwork, tests and documentation. All simulation recommendations use deterministic rules. Review the assumptions with domain experts before considering operational use.
+Design references were [Emote Agency’s Vitalis landing page](https://dribbble.com/shots/27612754-Vitalis-Accessible-Healthcare-Landing-Page) and [Amazing UI’s finance dashboard](https://dribbble.com/shots/27696538-Fintech-Finance-Dashboard-Modern-Personal-Finance-Analytics-UI). SnowLink uses its own branding and relief planning content. OpenAI Codex assisted with design, implementation, packaging, synthetic scenarios, tests and documentation. OpenAI image generation produced the four winter illustrations. The people and scenes are fictional. The product screenshots show the running app. All recommendations use deterministic rules.

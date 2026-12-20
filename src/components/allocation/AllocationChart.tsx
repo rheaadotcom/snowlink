@@ -7,16 +7,16 @@ import { fmt, labels, units } from '../../utils/resources'
 import { EmptyState } from '../ui/EmptyState'
 
 const series = [
-  { field: 'shortage', label: 'Original shortage', color: '#c6b9e5' },
-  { field: 'allocated', label: 'Recommended allocation', color: '#7656b6' },
-  { field: 'remaining', label: 'Remaining shortage', color: '#9baa91' },
+  { field: 'shortage', label: 'Original shortage', color: 'var(--original-ink)' },
+  { field: 'allocated', label: 'Recommended allocation', color: 'var(--available-ink)' },
+  { field: 'remaining', label: 'Remaining shortage', color: 'var(--required-ink)' },
 ] as const
-const axis = { tickLine: false, axisLine: false, tick: { fill: '#606372', fontSize: 12, fontWeight: 550 } }
+const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--muted)', fontSize: 12, fontWeight: 610 } }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 })
 
 function QuantityTooltip({ row, unit }: { row: AllocationRow, unit: string }) {
   return (
-    <div role="status" className="allocation-tooltip">
+    <div role="status" className="chart-tooltip">
       <strong>{row.village.name}</strong>
       {series.map(({ field, label }) => (
         <p key={field}>{label} <b>{fmt(row[field])} {unit}</b></p>
@@ -53,12 +53,12 @@ export function AllocationChart({ run }: { run: AllocationRun }) {
               data={rows} barCategoryGap="12%" barGap="2.5%"
               title={`${labels[resource]} shortages and allocations (${unit})`}
               margin={{ top: 10, bottom: 0, left: 0, right: 1 }}>
-              <CartesianGrid stroke="#e3e4eb" strokeDasharray="4 4" vertical={false} />
+              <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 4" vertical={false} />
               <XAxis {...axis} dataKey="village.name" tickMargin={10} interval={0}
                 tickFormatter={(name: string) => name.length > 8 ? name.slice(0, 7) + '…' : name} />
               <YAxis {...axis} width="auto" tickMargin={9} tickCount={5}
                 tickFormatter={(value: number) => value >= 10000 ? compact.format(value) : fmt(value)} />
-              <Tooltip isAnimationActive={false} cursor={{ fill: '#f6f5fa', radius: 6 }}
+              <Tooltip isAnimationActive={false} cursor={{ fill: 'var(--chart-cursor)', radius: 6 }}
                 content={({ active, activeIndex }) => {
                   const row = rows[Number(activeIndex)]
                   return active && row ? <QuantityTooltip row={row} unit={unit} /> : null

@@ -1,6 +1,6 @@
 # Saved simulations
 
-A coordinator can preserve an allocation for seven days without changing village inventory, deducting warehouse stock or approving dispatch. The live calculation, frozen result and local approval history have separate lifecycles. The existing deployment's snapshot endpoints and table configuration still need live verification.
+A coordinator can preserve an allocation for seven days without changing village inventory, deducting warehouse stock or approving dispatch. The live calculation, frozen result and local approval history have separate lifecycles. A previous work log reported one synthetic save and retrieval through the deployed API. The final verification rechecked the deployed calculation routes but did not create another persistent storage record; automatic deletion and table settings were not verified. See the [SnowLink 2.0 verification](UI-V2.md#verification).
 
 ## Demonstration
 

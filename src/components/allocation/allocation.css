@@ -1,6 +1,6 @@
 .allocation-workspace {
   container: allocation / inline-size;
-  --allocation-gap: 16px;
+  --allocation-gap: var(--panel-gap);
   gap: var(--allocation-gap);
 }
 .allocation-actions, .allocation-toolbar, .allocation-key, .allocation-filters, .results-sort {
@@ -12,9 +12,15 @@
 .allocation-workspace .review-action {
   color: var(--purple-ink);
   background: var(--soft);
-  border-color: #e0d8f0;
+  border-color: var(--lavender);
 }
-.allocation-workspace .review-action:hover { background: #e1d8f5; border-color: #d5c9ec; }
+.allocation-workspace .review-action:hover { background: var(--lavender); border-color: var(--original-ink); }
+.allocation-workspace .page-actions .btn.primary { background: var(--night); }
+.allocation-workspace .page-actions .btn.primary svg { color: var(--citron); }
+.allocation-workspace .page-actions .btn.primary:hover { background: var(--purple-ink); }
+.scenario-tools, .scenario-tools a { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scenario-tools a { font-size: 13px; font-weight: 710; gap: 5px; color: var(--purple-ink); }
+.scenario-tools a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Controls and the stored-stock reminder share a baseline with the run action. */
 .allocation-config {
@@ -29,7 +35,7 @@
 .allocation-config.card, .allocation-chart.card { padding-block: 18px; }
 .scenario-fields {
   display: grid;
-  grid-template-columns: 1.05fr 1fr 1.36fr .84fr .87fr;
+  grid-template-columns: 1.05fr 1fr 1.5fr .84fr .87fr;
   gap: 14px;
 }
 .scenario-fields label {
@@ -37,10 +43,17 @@
   min-width: 0;
   gap: 7px;
   font-size: 13px;
-  color: #333541;
-  font-weight: 640;
+  color: var(--nav-text);
+  font-weight: 700;
 }
 .scenario-fields .field { width: 100%; }
+.scenario-fields .strategy-field {
+  background-color: var(--soft);
+  color: var(--purple-ink);
+  font-weight: 710;
+  border-color: var(--lavender);
+}
+#strategy-description { display: block; font-weight: 710; color: var(--ink); margin-bottom: 3px; }
 .scenario-fields label > span { min-width: 0; position: relative; }
 .scenario-fields label > span input {
   padding-right: 42px;
@@ -85,7 +98,7 @@
   font-size: 13px;
   font-weight: 650;
   letter-spacing: -.015em;
-  color: #3d3f49;
+  color: var(--nav-text);
 }
 .allocation-stats h2 svg {
   flex: none;
@@ -93,18 +106,20 @@
   height: 30px;
   padding: 7px;
   border-radius: 10px;
-  background: #ede9fa;
+  background: var(--soft);
   color: var(--purple);
 }
-.allocation-stats article:first-child svg { background: #fcf1dc; color: #a56110; }
-.allocation-stats article:nth-child(2) svg { background: #eaf0e6; color: var(--olive); }
-.allocation-stats .unmet svg { background: #fff0ee; color: #be3c32; }
+.allocation-stats article:first-child svg { background: var(--high-bg); color: var(--warning); }
+.allocation-stats article:nth-child(2) svg { background: var(--sage); color: var(--olive); }
+.allocation-stats .unmet svg { background: var(--critical-bg); color: var(--danger); }
 .allocation-stats p {
-  margin-top: 10px;
-  font-size: clamp(28px, 2.9cqi, 35px);
+  margin-top: 9px;
+  font-family: var(--display);
+  font-stretch: 93%;
+  font-size: clamp(28px, 2.9cqi, 36px);
   letter-spacing: -.045em;
   line-height: 1.15;
-  font-weight: 650;
+  font-weight: 720;
   overflow-wrap: anywhere;
 }
 .allocation-stats p.long-quantity { font-size: clamp(19px, 2.15cqi, 26px); }
@@ -114,10 +129,15 @@
   font-weight: 550;
   letter-spacing: -.02em;
 }
-.allocation-stats article:last-child { border-color: #e0d9ef; background: #eeeaf8; }
-.allocation-stats article:last-child h2 { color: #4b386e; }
-.allocation-stats article:last-child svg { background: #fff; }
-.allocation-stats article:last-child p { color: var(--purple-ink); }
+.allocation-stats article:nth-child(3) { background: var(--lavender); border-color: transparent; }
+.allocation-stats article:nth-child(3) p { color: var(--purple-ink); }
+.allocation-stats article:nth-child(3) svg { color: white; background: var(--purple); }
+.allocation-stats .unmet p { color: var(--danger); }
+.allocation-stats article:last-child { border-color: transparent; background: var(--night); color: white; }
+.allocation-stats article:last-child h2 { color: white; }
+.allocation-stats article:last-child svg { background: var(--citron); color: var(--night); }
+.allocation-stats .value-track { margin-top: 9px; background: #464255; }
+.allocation-stats .value-track > span { background: var(--citron); }
 
 /* Results chart. Explicit plot height keeps the previous SVG dimensions from
    affecting the next layout during viewport changes. */
@@ -129,7 +149,7 @@
 .allocation-key {
   flex-wrap: wrap;
   gap: 8px 18px;
-  color: #565966;
+  color: var(--nav-text);
   font-size: 12.5px;
   font-weight: 550;
 }
@@ -138,20 +158,6 @@
 .allocation-scroll { margin-top: 18px; overflow-x: auto; scrollbar-width: thin; }
 .allocation-scroll > div { width: 100%; height: 225px; }
 .allocation-scroll .recharts-wrapper:focus-visible { outline-offset: -2px; }
-.allocation-tooltip {
-  padding: 12px 14px;
-  background: #272339;
-  color: #ece9f8;
-  font-size: 12px;
-  line-height: 1.55;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgb(27 20 52 / 12%);
-  max-width: min(270px, 74vw);
-  overflow-wrap: anywhere;
-}
-.allocation-tooltip p { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
-.allocation-tooltip strong, .allocation-tooltip b { color: #fff; }
-
 /* Sortable table and inline priority detail. */
 .results-sort, .allocation-results td small { display: none; }
 .allocation-filters input { width: 190px; }
@@ -165,7 +171,7 @@
   overflow-wrap: anywhere;
 }
 .allocation-results thead th {
-  background: #f6f7f9;
+  background: var(--table-heading);
   color: var(--muted);
   font-weight: 600;
   font-size: 12px;
@@ -193,10 +199,11 @@
 .allocation-results thead th:first-child button,
 .allocation-results tbody tr:first-child th { padding-left: 12px; }
 .allocation-results tbody + tbody { border-top: 1px solid var(--border); }
-.allocation-results tbody tr:first-child:hover { background: #fbfbfd; }
+.allocation-results tbody tr:first-child:is(:hover, :focus-within) { background: var(--row-hover); }
 .allocation-results tbody th { font-weight: 690; font-size: 14px; }
 .allocation-results tbody th span { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; }
 .allocation-results td strong { color: var(--purple-ink); font-weight: 750; }
+.allocation-results .value-track { margin-top: 6px; max-width: 70px; height: 4px; }
 .explain-button {
   display: flex;
   align-items: center;
@@ -213,7 +220,7 @@
 .priority-breakdown {
   margin-bottom: 14px;
   border-radius: 12px;
-  background: #f6f4fb;
+  background: var(--row-hover);
   padding: 18px;
   line-height: 1.6;
 }
@@ -231,6 +238,26 @@
 .priority-breakdown .muted { font-size: 12px; }
 
 /* Compare all three runs at a glance, with aligned metrics. */
+.comparison-panel { scroll-margin: var(--panel-gap); }
+.comparison-key { margin-top: 14px; }
+.comparison-chart { margin-top: 16px; }
+.comparison-chart strong {
+  font-family: var(--display);
+  font-size: 31px;
+  letter-spacing: -.04em;
+  line-height: 1.15;
+}
+.comparison-chart small { font: 640 13px var(--body); color: var(--nav-text); letter-spacing: normal; }
+.comparison-track {
+  display: flex;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 5px;
+  margin-top: 9px;
+}
+.full-share { background: var(--forest); }
+.partial-share { background: var(--purple); }
+.no-share { background: repeating-linear-gradient(120deg, #c1b9d4 0 3px, #e6dfef 3px 6px); }
 .strategy-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -244,26 +271,26 @@
   font-size: 13px;
   min-width: 0;
 }
-.strategy-grid .selected { background: #f7f5fc; border-color: #c7b8e7; }
+.strategy-grid .selected { background: var(--soft); border-color: var(--purple); }
 .strategy-grid h3, .strategy-grid dl div {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
 }
-.strategy-grid h3 { min-height: 28px; font-size: 15px; }
+.strategy-grid h3 { min-height: 40px; font-size: 16px; }
 .strategy-grid h3 span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 11.5px;
-  color: var(--purple-ink);
-  background: var(--soft);
+  color: white;
+  background: var(--purple);
   padding: 4px 8px;
   border-radius: 8px;
 }
 .strategy-grid dl { display: grid; gap: 10px; margin-block: 16px; }
-.strategy-grid dt { color: #565966; }
+.strategy-grid dt { color: var(--nav-text); }
 .strategy-grid dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .strategy-grid article p {
   color: var(--muted);
@@ -292,7 +319,6 @@
   .allocation-stats article, .strategy-grid article { padding: 14px; }
   .allocation-stats h2 { font-size: 12px; gap: 6px; }
   .scenario-fields { gap: 12px; }
-  .strategy-grid h3 { min-height: 40px; }
 }
 @container allocation (max-width: 1000px) {
   .allocation-results table, .allocation-results tbody { display: block; }
@@ -368,8 +394,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .allocation-stats article:last-child p { margin: 0; }
+  .allocation-stats .value-track { margin: 2px 0 0; }
   .allocation-actions { width: 100%; gap: 8px; }
   .allocation-actions .btn, .allocation-actions .btn.primary {
     flex: 1 1 max-content;

@@ -18,6 +18,9 @@ export function AllocationStats({ run }: { run: AllocationRun }) {
         <article className={remaining > 0 && title === 'Unmet demand' ? 'card unmet' : 'card'} key={title}>
           <h2><Icon size={16} aria-hidden /> {title}</h2>
           <p className={value.length > 8 ? 'long-quantity' : undefined}>{value} <span>{unit}</span></p>
+          {title === 'Coverage' && coverage !== null && (
+            <span className="value-track" aria-hidden><span style={{ width: coverage + '%' }} /></span>
+          )}
         </article>
       ))}
     </section>

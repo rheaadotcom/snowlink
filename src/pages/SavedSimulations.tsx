@@ -1,4 +1,4 @@
-import { ArrowUpRight, CircleAlert, CloudOff, Download, History, LoaderCircle, Search, X } from 'lucide-react'
+import { ArrowUpRight, Bookmark, CircleAlert, CloudOff, Download, History, LoaderCircle, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AllocationResults } from '../components/allocation/AllocationResults'
@@ -7,6 +7,7 @@ import {
   ScenarioSummary, SimulationId, SimulationReceipt, SnapshotDates, SnapshotStorage,
 } from '../components/simulations/SimulationReceipt'
 import { EmptyState } from '../components/ui/EmptyState'
+import { EngineBadge } from '../components/ui/EngineStatus'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useSnapshots } from '../hooks/useSnapshots'
 import { downloadCsv } from '../services/allocationService'
@@ -31,7 +32,10 @@ function SimulationHistory({ history, open, busy }: HistoryProps) {
               <li key={reference.id}>
                 <ScenarioSummary scenario={reference.scenario} />
                 <div>
-                  <SnapshotStorage storage={reference.storage} />
+                  <div className="snapshot-badges">
+                    <EngineBadge source={reference.source} />
+                    <SnapshotStorage storage={reference.storage} />
+                  </div>
                   <SnapshotDates reference={reference} />
                 </div>
                 <SimulationId id={reference.id} />
@@ -44,6 +48,7 @@ function SimulationHistory({ history, open, busy }: HistoryProps) {
         </>
       ) : (
         <EmptyState
+          icon={Bookmark}
           title="No saved simulations yet"
           description="Save a scenario in Smart Allocation or open one by ID. This browser remembers the IDs for quick access."
           action={<Link className="btn" to="/allocation">Smart Allocation <ArrowUpRight size={16} aria-hidden /></Link>}
@@ -83,7 +88,7 @@ export default function SavedSimulations() {
         title="Saved Simulations"
         description="Review past allocations without changing your current inventory."
       />
-      <section className="card snapshot-lookup">
+      <section className="card snapshot-lookup" aria-busy={busy}>
         {enabled ? (
           <div>
             <h2><Search size={19} aria-hidden />Open a simulation</h2>
@@ -92,7 +97,7 @@ export default function SavedSimulations() {
         ) : (
           <div>
             <h2><CloudOff size={19} aria-hidden />Cloud storage unavailable</h2>
-            <p>Local-only mode is active. Switch to API mode to open an ID or use <Link to="/plans">Action Plans</Link> for local saves.</p>
+            <p>This workspace runs locally. Opening a simulation by ID requires API mode.</p>
           </div>
         )}
         <form onSubmit={event => { event.preventDefault(); lookup(id) }}>
@@ -139,7 +144,15 @@ export default function SavedSimulations() {
             </section>
           )}
         </>
-      ) : enabled && <SimulationHistory history={history} busy={busy} open={lookup} />}
+      ) : enabled ? (
+        <SimulationHistory history={history} busy={busy} open={lookup} />
+      ) : (
+        <section className="card snapshot-local">
+          <h2>Keep a plan in this browser</h2>
+          <p>Use <strong>Save plan</strong> in Action Plans to keep a recommendation for review and approval. Clearing browser data removes these plans.</p>
+          <Link className="btn primary" to="/plans">Action Plans <ArrowUpRight size={16} aria-hidden /></Link>
+        </section>
+      )}
     </div>
   )
 }

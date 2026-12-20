@@ -109,7 +109,7 @@ export function PlanSummary({ run, plan }: { run: AllocationRun, plan?: SavedPla
           Inventory or village records have changed. This saved plan is for reference only.
         </p>
       )}
-      <p className="ap-disclosure">Approval records a simulation decision only. It does not dispatch supplies or change inventory.</p>
+      <p className="ap-disclosure">Plans and approvals stay in this browser. Approval leaves inventory unchanged and dispatches no supplies.</p>
       {confirming && plan && canApprove && (
         <InventoryDialog
           title="Approve this simulation plan?"
